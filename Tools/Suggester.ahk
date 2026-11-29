@@ -48,7 +48,7 @@ The frequency CSV is normalized with a few whole-file StrReplace calls, then
 parsed in one light Loop Parse.
 Web Freq = sum of the CSV frequencies of the word-list words the
 replacement fixes -- the same way HotstringHelper and BulkFunctionizer do it.
-Total time is shown in the results window title.
+Total time is shown in the results window title.  
 */
 
 #SingleInstance Force
