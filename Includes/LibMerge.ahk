@@ -322,15 +322,19 @@ LibMerge_Show(rule) => IsObject(rule) ? rule.show : "(none)"
 ; style: {formColor, fontColor, listColor, fontSize}
 ; ---------------------------------------------------------------------------
 LibMerge_Review(res, baseNote, style, title := "Merge AutoCorrect Library") {
-    g := Gui("+AlwaysOnTop +Resize +MinSize900x420", title)
+    ; No fixed MinSize: a 420-high minimum left a big empty band under the buttons
+    ; when there are no conflicts.  The minimum is set from the real size after Show.
+    g := Gui("+AlwaysOnTop +Resize", title)
     DpiKeepSize.Watch(g)   ; keep its size across monitors with different scales
     g.BackColor := style.formColor
     g.SetFont("s" style.fontSize " " style.fontColor)
     state := {ok: false, res: res}
-
-    g.Add("Text", "x10 y10 w1000 cBlue", "Here is what the merge will do.  Nothing has been written yet.")
-    sumText := g.Add("Text", "x10 y+6 w1000", LibMerge_Summary(res, baseNote))
     n := res.conflicts.Length
+    ; The conflict ListView needs the full width; without it the text fits in less.
+    w := n ? 1000 : 820
+
+    g.Add("Text", "x10 y10 w" w " cBlue", "Here is what the merge will do.  Nothing has been written yet.")
+    sumText := g.Add("Text", "x10 y+6 w" w, LibMerge_Summary(res, baseNote))
     lv := ""
     if n {
         g.Add("Text", "x10 y+12 w1000 cBlue", "These " n " rule(s) were changed on both sides.  Pick which version to keep (yours is the default):")
@@ -343,14 +347,16 @@ LibMerge_Review(res, baseNote, style, title := "Merge AutoCorrect Library") {
         g.Add("Button", "x+20 w170", "All: yours").OnEvent("Click", (*) => LibMerge_SetChoice(res, lv, "mine", true))
         g.Add("Button", "x+6 w170", "All: GitHub's").OnEvent("Click", (*) => LibMerge_SetChoice(res, lv, "theirs", true))
     } else {
-        g.Add("Text", "x10 y+12 w1000", "No conflicts: nothing needs a decision.")
+        g.Add("Text", "x10 y+12 w" w, "No conflicts: nothing needs a decision.")
     }
-    g.Add("Text", "x10 y+12 w1000", "Your current library is backed up before it is changed.  A full report is saved in the Debug folder.")
+    g.Add("Text", "x10 y+12 w" w, "Your current library is backed up before it is changed.  A full report is saved in the Debug folder.")
     g.Add("Button", "x10 y+8 w140 Default", "Merge").OnEvent("Click", (*) => (state.ok := true, g.Destroy()))
     g.Add("Button", "x+10 w140", "Cancel").OnEvent("Click", (*) => g.Destroy())
     g.OnEvent("Close", (*) => g.Destroy())
     g.OnEvent("Escape", (*) => g.Destroy())
-    g.Show()
+    g.Show()   ; autosizes to the controls
+    g.GetClientPos(, , &cw, &ch)
+    g.Opt("+MinSize" cw "x" ch)   ; can grow, but not shrink below its contents
     WinWaitClose("ahk_id " g.Hwnd)
     return state.ok
 }

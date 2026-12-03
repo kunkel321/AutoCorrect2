@@ -351,6 +351,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:andone::f("and one") ; Fixes 1 word
 :B0X*:androgenous::f("androgynous") ; Web Freq 0.11 | Fixes 3 words
 :B0X*:androgeny::f("androgyny") ; Web Freq 0.05 | Fixes 1 word
+:B0X*:angir::f("antir") ; Web Freq 0.97 | Fixes 66 words 
 :B0X*:anih::f("annih") ; Web Freq 1.39 | Fixes 10 words
 :B0X*:aniv::f("anniv") ; Web Freq 20.12 | Fixes 2 words
 :B0X*:anonim::f("anonym") ; Web Freq 35.72 | Fixes 20 words
@@ -365,6 +366,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:any where::f("anywhere") ; Web Freq 23.95 | Fixes 2 words
 :B0X*:anyother::f("any other") ; Fixes 1 word
 :B0X*:anytying::f("anything") ; Web Freq 76.00 | Fixes 2 words
+:B0X*:anywn::f("anyon") ; Web Freq 74.21 | Fixes 3 words 
 :B0X*:aoubt::f("about") ; Web Freq 1226.73 | Fixes 2 words
 :B0X*:apart form::f("apart from") ; Fixes 1 word
 :B0X*:aproxim::f("approxim") ; Web Freq 48.77 | Fixes 14 words
@@ -520,6 +522,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:beggins::f("begins") ; Web Freq 22.76 | Fixes 1 word
 :B0X*:begini::f("beginni") ; Web Freq 51.59 | Fixes 3 words
 :B0X*:behau::f("becau") ; Web Freq 271.32 | Fixes 1 word
+:B0X*:behavoi::f("behavio") ; Web Freq 62.20 | Fixes 20 words 
 :B0X*:behind it's::f("behind its") ; Fixes 1 word
 :B0X*:behwe::f("betwe") ; Web Freq 255.45 | Fixes 7 words
 :B0X*:being build::f("being built") ; Fixes 1 word
@@ -665,6 +668,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:cite performance::f("site performance") ; Fixes 1 word
 :B0X*:clera::f("clear") ; Web Freq 166.74 | Fixes 41 words
 :B0X*:clipaoard::f("clipboard") ; Web Freq 3.30 | Fixes 2 words
+:B0X*:clitch::f("glitch") ; Web Freq 1.80 | Fixes 7 words 
 :B0X*:clopbo::f("clipbo") ; Web Freq 3.30 | Fixes 2 words
 :B0X*:closed it's::f("closed its") ; Fixes 1 word
 :B0X*:closer then::f("closer than") ; Fixes 1 word
@@ -695,6 +699,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:connet::f("connect") ; Web Freq 227.21 | Fixes 27 words
 :B0X*:conot::f("connot") ; Web Freq 0.84 | Fixes 9 words
 :B0X*:conquerer::f("conqueror") ; Web Freq 0.83 | Fixes 2 words
+:B0X*:consice::f("concise") ; Web Freq 3.77 | Fixes 6 words 
 :B0X*:consin::f("contin") ; Web Freq 262.10 | Fixes 56 words
 :B0X*:consorci::f("consorti") ; Web Freq 8.24 | Fixes 4 words
 :B0X*:construction sight::f("construction site") ; Fixes 1 word
@@ -727,6 +732,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:crucificti::f("crucifixi") ; Web Freq 1.09 | Fixes 4 words
 :B0X*:culimi::f("culmi") ; Web Freq 2.46 | Fixes 9 words
 :B0X*:curriculm::f("curriculum") ; Web Freq 24.57 | Fixes 2 words
+:B0X*:dachbo::f("dashbo") ; Web Freq 4.92 | Fixes 2 words 
 :B0X*:dacquiri::f("daiquiri") ; Web Freq 0.13 | Fixes 2 words
 :B0X*:dakiri::f("daiquiri") ; Web Freq 0.13 | Fixes 2 words
 :B0X*:dalmation::f("dalmatian") ; Web Freq 1.33 | Fixes 4 words
@@ -849,6 +855,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:endire::f("entire") ; Web Freq 73.45 | Fixes 7 words
 :B0X*:endolithec::f("endolithic") ; Fixes 1 word
 :B0X*:ened::f("need") ; Web Freq 538.21 | Fixes 53 words
+:B0X*:engire::f("entire") ; Web Freq 73.45 | Fixes 7 words 
 :B0X*:enlargment::f("enlargement") ; Web Freq 8.97 | Fixes 2 words
 :B0X*:enlish::f("English") ; Web Freq 345.77 | Fixes 12 words
 :B0X*:enought::f("enough") ; Web Freq 83.59 | Fixes 2 words
@@ -875,6 +882,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:eurpean::f("European") ; Web Freq 82.23 | Fixes 15 words
 :B0X*:eurpoean::f("European") ; Web Freq 82.23 | Fixes 15 words
 :B0X*:evant::f("event") ; Web Freq 347.59 | Fixes 28 words
+:B0X*:evel::f("eval") ; Web Freq 96.77 | Fixes 11 words will it conflict with "evil"?
 :B0X*:evental::f("eventual") ; Web Freq 19.85 | Fixes 4 words
 :B0X*:eventhough::f("even though") ; Fixes 1 word
 :B0X*:eventia::f("eventua") ; Web Freq 19.90 | Fixes 10 words
@@ -934,6 +942,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:farenheit::f("Fahrenheit") ; Web Freq 1.70 | Fixes 2 words
 :B0X*:farther then::f("farther than") ; Fixes 1 word
 :B0X*:faster then::f("faster than") ; Fixes 1 word
+:B0X*:faule::f("false") ; Web Freq 35.37 | Fixes 15 words 
 :B0X*:febuar::f("Februar") ; Web Freq 127.70 | Fixes 2 words
 :B0X*:femail::f("female") ; Web Freq 74.02 | Fixes 5 words
 :B0X*:feromon::f("pheromon") ; Web Freq 1.34 | Fixes 3 words
@@ -2356,6 +2365,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:unecessar::f("unnecessar") ; Web Freq 6.42 | Fixes 3 words
 :B0X*:unequalit::f("inequalit") ; Web Freq 5.29 | Fixes 2 words
 :B0X*:unevant::f("unevent") ; Web Freq 0.34 | Fixes 4 words
+:B0X*:unfortune::f("unfortuna") ; Web Freq 20.29 | Fixes 4 words 
 :B0X*:unihabit::f("uninhabit") ; Web Freq 0.36 | Fixes 6 words
 :B0X*:unitedstates::f("United States") ; Fixes 1 word
 :B0X*:unitesstates::f("United States") ; Fixes 1 word
@@ -2884,6 +2894,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:basksp::f("backsp") ; Web Freq 0.66 | Fixes 12 words
 :B0X*?:bateabl::f("batabl") ; Web Freq 0.39 | Fixes 6 words
 :B0X*?:bcak::f("back") ; Web Freq 937.85 | Fixes 591 words
+:B0X*?:bconsic::f("bconsc") ; Web Freq 0.94 | Fixes 5 words
 :B0X*?:beaav::f("behav") ; Web Freq 68.93 | Fixes 43 words
 :B0X*?:beahv::f("behav") ; Web Freq 68.93 | Fixes 43 words
 :B0X*?:beatifu::f("beautifu") ; Web Freq 63.66 | Fixes 10 words
@@ -3130,6 +3141,8 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:consentr::f("concentr") ; Web Freq 40.26 | Fixes 43 words
 :B0X*?:consept::f("concept") ; Web Freq 67.75 | Fixes 57 words
 :B0X*?:conservit::f("conservat") ; Web Freq 69.63 | Fixes 59 words
+:B0X*?:consici::f("consci") ; Web Freq 23.56 | Fixes 58 words
+:B0X*?:consicr::f("conscr") ; Web Freq 0.53 | Fixes 10 words
 :B0X*?:considerd::f("considered") ; Web Freq 57.88 | Fixes 5 words
 :B0X*?:considerit::f("considerat") ; Web Freq 33.08 | Fixes 14 words
 :B0X*?:consio::f("conscio") ; Web Freq 18.73 | Fixes 43 words
@@ -3175,12 +3188,14 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:corporta::f("corporat") ; Web Freq 208.22 | Fixes 62 words
 :B0X*?:corprat::f("corporat") ; Web Freq 208.22 | Fixes 62 words
 :B0X*?:corpro::f("corpor") ; Web Freq 210.79 | Fixes 86 words
+:B0X*?:corrett::f("correct") ; Web Freq 114.75 | Fixes 48 words, but misspells corretto (Itilian word for correct)
 :B0X*?:corris::f("corres") ; Web Freq 42.02 | Fixes 13 words
 :B0X*?:costit::f("constit") ; Web Freq 107.31 | Fixes 48 words
 :B0X*?:cotten::f("cotton") ; Web Freq 25.07 | Fixes 21 words
 :B0X*?:cottrov::f("controv") ; Web Freq 11.87 | Fixes 25 words
 :B0X*?:coudl::f("could") ; Web Freq 302.34 | Fixes 5 words
 :B0X*?:couise::f("couse") ; Web Freq 1.42 | Fixes 9 words 
+:B0X*?:coulle::f("couple") ; Web Freq 67.56 | Fixes 27 words 
 :B0X*?:countain::f("contain") ; Web Freq 165.12 | Fixes 35 words
 :B0X*?:countir::f("countri") ; Web Freq 83.10 | Fixes 8 words
 :B0X*?:couraing::f("couraging") ; Web Freq 7.81 | Fixes 7 words
@@ -3408,6 +3423,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:efered::f("eferred") ; Web Freq 54.03 | Fixes 6 words
 :B0X*?:efern::f("eferen") ; Web Freq 210.46 | Fixes 41 words
 :B0X*?:effeci::f("effici") ; Web Freq 65.13 | Fixes 16 words
+:B0X*?:efiex::f("efixe") ; Web Freq 1.40 | Fixes 5 words
 :B0X*?:efinat::f("efinit") ; Web Freq 92.67 | Fixes 28 words
 :B0X*?:efineab::f("efinab") ; Web Freq 0.60 | Fixes 16 words
 :B0X*?:efious::f("evious") ; Web Freq 231.13 | Fixes 8 words
@@ -3510,6 +3526,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:ethime::f("etime") ; Web Freq 69.05 | Fixes 21 words
 :B0X*?:euise::f("euse") ; Web Freq 6.62 | Fixes 52 words
 :B0X*?:eurra::f("eura") ; Web Freq 8.06 | Fixes 42 words
+:B0X*?:evalau::f("evalua") ; Web Freq 91.43 | Fixes 36 words 
 :B0X*?:evalved::f("evolved") ; Web Freq 5.35 | Fixes 5 words
 :B0X*?:evison::f("evision") ; Web Freq 90.13 | Fixes 18 words 
 :B0X*?:evle::f("evel") ; Web Freq 886.15 | Fixes 155 words
@@ -3573,6 +3590,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:faught::f("fought") ; Web Freq 5.54 | Fixes 8 words
 :B0X*?:fautt::f("fault") ; Web Freq 77.70 | Fixes 34 words
 :B0X*?:favir::f("favor") ; Web Freq 119.41 | Fixes 36 words
+:B0X*?:fconsic::f("fconsc") ; Web Freq 0.01 | Fixes 3 words
 :B0X*?:feasable::f("feasible") ; Web Freq 4.64 | Fixes 10 words
 :B0X*?:fectuo::f("fectio") ; Web Freq 43.10 | Fixes 64 words
 :B0X*?:fedre::f("feder") ; Web Freq 227.17 | Fixes 60 words
@@ -3587,6 +3605,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:festion::f("festation") ; Web Freq 3.94 | Fixes 8 words
 :B0X*?:fferr::f("ffer") ; Web Freq 729.57 | Fixes 219 words
 :B0X*?:fficen::f("fficien") ; Web Freq 98.13 | Fixes 26 words
+:B0X*?:ffiex::f("ffixe") ; Web Freq 1.42 | Fixes 9 words
 :B0X*?:ffoer::f("ffore") ; Web Freq 0.20 | Fixes 21 words
 :B0X*?:ffred::f("ffered") ; Web Freq 61.13 | Fixes 13 words
 :B0X*?:fialr::f("filar") ; Web Freq 0.14 | Fixes 22 words
@@ -3594,6 +3613,8 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:fictious::f("fictitious") ; Web Freq 0.94 | Fixes 4 words
 :B0X*?:ficur::f("figur") ; Web Freq 205.31 | Fixes 98 words
 :B0X*?:fieed::f("fixed") ; Web Freq 50.73 | Fixes 17 words
+:B0X*?:fiexd::f("fixed") ; Web Freq 50.73 | Fixes 17 words
+:B0X*?:fiexs::f("fixes") ; Web Freq 9.94 | Fixes 15 words
 :B0X*?:fileer::f("filter") ; Web Freq 83.87 | Fixes 17 words
 :B0X*?:filiament::f("filament") ; Web Freq 2.04 | Fixes 14 words
 :B0X*?:filitrat::f("filtrat") ; Web Freq 6.10 | Fixes 25 words
@@ -3608,6 +3629,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:fised::f("fixed") ; Web Freq 50.73 | Fixes 17 words
 :B0X*?:fises::f("fixes") ; Web Freq 9.94 | Fixes 15 words
 :B0X*?:fisip::f("fissip") ; Fixes 9 words
+:B0X*?:fisst::f("first") ; Web Freq 582.35 | Fixes 14 words 
 :B0X*?:flama::f("flamma") ; Web Freq 8.63 | Fixes 23 words
 :B0X*?:flixib::f("flexib") ; Web Freq 33.47 | Fixes 12 words
 :B0X*?:flourin::f("fluorin") ; Web Freq 0.45 | Fixes 10 words, but misspells flouriness (being flour-like)
@@ -3857,6 +3879,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:inventer::f("inventor") ; Web Freq 30.51 | Fixes 10 words 
 :B0X*?:investinga::f("investiga") ; Web Freq 72.22 | Fixes 20 words
 :B0X*?:invision::f("envision") ; Web Freq 2.82 | Fixes 8 words
+:B0X*?:ioanl::f("ional") ; Web Freq 1814.27 | Fixes 1101 words 
 :B0X*?:iodal::f("oidal") ; Web Freq 2.45 | Fixes 87 words
 :B0X*?:iousit::f("iosit") ; Web Freq 3.32 | Fixes 22 words
 :B0X*?:irita::f("irrita") ; Web Freq 6.73 | Fixes 30 words
@@ -3983,6 +4006,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:ltent::f("ltant") ; Web Freq 39.06 | Fixes 10 words
 :B0X*?:ltitid::f("ltitud") ; Web Freq 7.88 | Fixes 11 words
 :B0X*?:lurra::f("lura") ; Web Freq 4.80 | Fixes 37 words
+:B0X*?:mabbe::f("maybe") ; Web Freq 52.45 | Fixes 4 words 
 :B0X*?:machne::f("machine") ; Web Freq 121.52 | Fixes 13 words
 :B0X*?:magol::f("magnol") ; Web Freq 2.92 | Fixes 9 words
 :B0X*?:maintina::f("maintain") ; Web Freq 87.28 | Fixes 14 words
@@ -4104,6 +4128,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:narri::f("narra") ; Web Freq 12.59 | Fixes 27 words
 :B0X*?:naton::f("nation") ; Web Freq 1364.86 | Fixes 528 words, but misspells Akhenaton (Early ruler of Egypt who regected old gods and replaced with sun worship, died 1358 BC), unatoned (not having received religious atonement)
 :B0X*?:nchei::f("nchie") ; Web Freq 0.58 | Fixes 32 words
+:B0X*?:nconsic::f("nconsc") ; Web Freq 3.14 | Fixes 18 words
 :B0X*?:ncontit::f("nconstit") ; Web Freq 1.68 | Fixes 5 words
 :B0X*?:ncottro::f("ncontro") ; Web Freq 2.01 | Fixes 20 words
 :B0X*?:ndefint::f("ndefinit") ; Web Freq 2.93 | Fixes 6 words
@@ -4424,6 +4449,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:possit::f("posit") ; Web Freq 333.68 | Fixes 244 words
 :B0X*?:postion::f("position") ; Web Freq 198.39 | Fixes 117 words
 :B0X*?:postiv::f("positiv") ; Web Freq 63.38 | Fixes 41 words
+:B0X*?:potint::f("potent") ; Web Freq 83.56 | Fixes 51 words 
 :B0X*?:potuni::f("portuni") ; Web Freq 131.39 | Fixes 12 words
 :B0X*?:poudn::f("pound") ; Web Freq 69.66 | Fixes 59 words
 :B0X*?:pouise::f("pouse") ; Web Freq 13.01 | Fixes 13 words 
@@ -4565,6 +4591,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:raige::f("riage") ; Web Freq 42.17 | Fixes 34 words
 :B0X*?:railia::f("ralia") ; Web Freq 160.25 | Fixes 19 words
 :B0X*?:ranie::f("rannie") ; Web Freq 2.39 | Fixes 10 words, but misspells guaranies (plural for Indigenous Guaraní person)
+:B0X*?:raryes::f("raries") ; Web Freq 30.54 | Fixes 12 words 
 :B0X*?:ratly::f("rately") ; Web Freq 24.10 | Fixes 31 words
 :B0X*?:raverci::f("roversi") ; Web Freq 6.64 | Fixes 21 words
 :B0X*?:rcaft::f("craft") ; Web Freq 95.43 | Fixes 87 words
@@ -4992,6 +5019,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:terrois::f("terroris") ; Web Freq 35.98 | Fixes 35 words
 :B0X*?:thaph::f("taph") ; Web Freq 9.24 | Fixes 74 words
 :B0X*?:thatks::f("thanks") ; Web Freq 104.82 | Fixes 8 words
+:B0X*?:thaug::f("thoug") ; Web Freq 295.79 | Fixes 38 words 
 :B0X*?:theather::f("theater") ; Web Freq 40.49 | Fixes 10 words
 :B0X*?:theese::f("these") ; Web Freq 547.01 | Fixes 25 words
 :B0X*?:themslves::f("themselves") ; Web Freq 47.18 | Fixes 1 word
@@ -5005,6 +5033,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:thiue::f("thie") ; Web Freq 14.66 | Fixes 145 words
 :B0X*?:thiun::f("thin") ; Web Freq 1279.13 | Fixes 350 words
 :B0X*?:thiur::f("thir") ; Web Freq 120.30 | Fixes 53 words
+:B0X*?:thoggh::f("though") ; Web Freq 295.79 | Fixes 38 words 
 :B0X*?:thogu::f("thoug") ; Web Freq 295.79 | Fixes 38 words
 :B0X*?:thouth::f("though") ; Web Freq 295.79 | Fixes 38 words
 :B0X*?:thouugh::f("through") ; Web Freq 401.62 | Fixes 12 words
@@ -5113,6 +5142,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:upaat::f("updat") ; Web Freq 268.58 | Fixes 11 words
 :B0X*?:updaten::f("updatin") ; Web Freq 8.68 | Fixes 2 words
 :B0X*?:updoad::f("upload") ; Web Freq 33.87 | Fixes 10 words
+:B0X*?:updon::f("upon") ; Web Freq 134.35 | Fixes 20 words 
 :B0X*?:upresp::f("upersp") ; Web Freq 0.02 | Fixes 17 words
 :B0X*?:uraet::f("ureat") ; Web Freq 2.43 | Fixes 14 words 
 :B0X*?:uraunt::f("urant") ; Web Freq 108.93 | Fixes 47 words
@@ -5355,6 +5385,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?C:firc::f("furc") ; Web Freq 0.75 | Fixes 27 words
 :B0X*?C:fnat::f("fant") ; Web Freq 89.99 | Fixes 94 words
 :B0X*?C:fokr::f("fork") ; Web Freq 13.90 | Fixes 35 words
+:B0X*?C:folv::f("volv") ; Web Freq 141.64 | Fixes 88 words 
 :B0X*?C:frmo::f("from") ; Web Freq 2276.83 | Fixes 8 words
 :B0X*?C:frod::f("ford") ; Web Freq 254.32 | Fixes 97 words
 :B0X*?C:frok::f("fork") ; Web Freq 13.90 | Fixes 35 words
@@ -5716,6 +5747,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X:a renown::f("a renowned") ; Fixes 1 word
 :B0X:a strata::f("a stratum") ; Fixes 1 word
 :B0X:a taxa::f("a taxon") ; Fixes 1 word
+:B0X:abee::f("able") ; Web Freq 109.39 | Fixes 1 word 
 :B0X:adres::f("address") ; Web Freq 261.87 | Fixes 1 word
 :B0X:advocaty::f("advocacy") ; Web Freq 9.48 | Fixes 1 word
 :B0X:affect on::f("effect on") ; Fixes 1 word
@@ -5855,6 +5887,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X:day or the week::f("day of the week", 0) ; Fixes 1 word 
 :B0X:days or the::f("days of the", 0) ; Fixes 1 word 
 :B0X:deep seeded::f("deep seated") ; Fixes 1 word
+:B0X:deos::f("does") ; Web Freq 314.02 | Fixes 1 word 
 :B0X:depending of::f("depending on") ; Fixes 1 word
 :B0X:depends of::f("depends on") ; Fixes 1 word
 :B0X:deside::f("decide") ; Web Freq 20.95 | Fixes 1 word
@@ -6520,6 +6553,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X:weren`nt::f("weren't") ; Fixes 1 word
 :B0X:whan::f("when") ; Web Freq 650.62 | Fixes 1 word
 :B0X:whather::f("whether") ; Web Freq 105.01 | Fixes 1 word
+:B0X:whe::f("why") ; Web Freq 192.00 | Fixes 1 word 
 :B0X:wheel chair::f("wheelchair") ; Web Freq 4.44 | Fixes 1 word
 :B0X:when ever::f("whenever") ; Web Freq 14.23 | Fixes 1 word
 :B0X:where as::f("whereas") ; Web Freq 14.66 | Fixes 1 word
@@ -6609,6 +6643,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?:aboe::f("able") ; Web Freq 1598.26 | Fixes 2125 words
 :B0X?:acced::f("added") ; Web Freq 121.96 | Fixes 19 words Will it break "aced"?
 :B0X?:addres::f("address") ; Web Freq 262.07 | Fixes 4 words
+:B0X?:adeed::f("added") ; Web Freq 121.96 | Fixes 19 words 
 :B0X?:adequit::f("adequate") ; Web Freq 19.92 | Fixes 2 words
 :B0X?:aelly::f("eally") ; Web Freq 166.14 | Fixes 27 words
 :B0X?:aicly::f("aically") ; Fixes 12 words
@@ -6667,6 +6702,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?:compability::f("compatibility") ; Web Freq 12.56 | Fixes 5 words
 :B0X?:competely::f("completely") ; Web Freq 34.53 | Fixes 3 words
 :B0X?:conly::f("cally") ; Web Freq 228.99 | Fixes 1596 words
+:B0X?:contol::f("control") ; Web Freq 215.74 | Fixes 4 words 
 :B0X?:controll::f("control") ; Web Freq 215.74 | Fixes 4 words
 :B0X?:controlls::f("controls") ; Web Freq 29.84 | Fixes 4 words
 :B0X?:criticists::f("critics") ; Web Freq 10.24 | Fixes 3 words
@@ -6822,6 +6858,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?:myed::f("mied") ; Web Freq 0.18 | Fixes 9 words
 :B0X?:n;t::f("n't") ; Fixes 22 words
 :B0X?:naly::f("nally") ; Web Freq 159.70 | Fixes 271 words
+:B0X?:namted::f("named") ; Web Freq 39.05 | Fixes 10 words 
 :B0X?:natly::f("nately") ; Web Freq 24.91 | Fixes 44 words
 :B0X?:naturely::f("naturally") ; Web Freq 10.76 | Fixes 6 words
 :B0X?:ndacies::f("ndances") ; Web Freq 0.66 | Fixes 10 words
@@ -6865,6 +6902,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?:probless::f("problems") ; Web Freq 121.16 | Fixes 3 words
 :B0X?:proces::f("process") ; Web Freq 177.09 | Fixes 5 words
 :B0X?:proprietory::f("proprietary") ; Web Freq 8.32 | Fixes 2 words
+:B0X?:publis::f("public") ; Web Freq 410.73 | Fixes 5 words 
 :B0X?:puertorrican::f("Puerto Rican") ; Fixes 1 word
 :B0X?:pyed::f("pied") ; Web Freq 19.25 | Fixes 17 words
 :B0X?:quater::f("quarter") ; Web Freq 36.45 | Fixes 4 words
@@ -6879,6 +6917,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?:reched::f("reached") ; Web Freq 24.45 | Fixes 9 words
 :B0X?:reciding::f("residing") ; Web Freq 3.98 | Fixes 2 words
 :B0X?:reday::f("ready") ; Web Freq 171.35 | Fixes 8 words
+:B0X?:regaringg::f("regarding") ; Web Freq 50.71 | Fixes 2 words 
 :B0X?:reis::f("ries") ; Web Freq 1199.27 | Fixes 1233 words, but misspells Milreis (former Portuguese currency), Hexerei (Practice of witchcraft or sorcery in German), Schwärmerei (Excessive enthusiasm or obsession in German)
 :B0X?:repott::f("report") ; Web Freq 286.25 | Fixes 4 words
 :B0X?:resed::f("ressed") ; Web Freq 85.40 | Fixes 61 words, but misspells electrophoresed (Moved charged particles through a medium using an electric field)
@@ -7096,6 +7135,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?C:sinn::f("sign") ; Web Freq 522.91 | Fixes 22 words
 :B0X?C:sntt::f("sn't") ; Fixes 4 words
 :B0X?C:sthe::f("s the") ; Fixes 1 word
+:B0X?C:stip::f("stop") ; Web Freq 79.83 | Fixes 13 words 
 :B0X?C:stpo::f("stop") ; Web Freq 79.83 | Fixes 13 words
 :B0X?C:strat::f("start") ; Web Freq 167.61 | Fixes 9 words
 :B0X?C:struced::f("structed") ; Web Freq 16.54 | Fixes 14 words
@@ -7203,6 +7243,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0XC:ect::f("etc") ; Web Freq 51.53 | Fixes 1 word, case-sensitive for protect ECT (Electroconvulsive therapy)
 :B0XC:evan::f("even") ; Web Freq 245.70 | Fixes 1 word
 :B0XC:eyt::f("yet") ; Web Freq 123.16 | Fixes 1 word
+:B0XC:fti::f("fyi") ; Web Freq 2.78 | Fixes 1 word 
 :B0XC:ihs::f("his") ; Web Freq 660.18 | Fixes 1 word
 :B0XC:indo::f("into", 0) ; Web Freq 445.32 | Fixes 1 word 
 :B0XC:iss::f("is") ; Web Freq 14117.23 | Fixes 3 words Case-sensitive to not misspell ISS (in-school suspension, international spacestation)
@@ -7214,6 +7255,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0XC:noth::f("north") ; Web Freq 435.62 | Fixes 2 words
 :B0XC:ocur::f("occur") ; Web Freq 24.68 | Fixes 1 word
 :B0XC:okat::f("okay") ; Web Freq 15.37 | Fixes 1 word
+:B0XC:saee::f("same") ; Web Freq 469.65 | Fixes 2 words 
 :B0XC:snf::f("and") ; Web Freq 12997.64 | Fixes 1 word
 :B0XC:tepe::f("type") ; Web Freq 272.34 | Fixes 1 word
 :B0XC:tha::f("the") ; Web Freq 23135.85 | Fixes 1 word
@@ -7224,6 +7266,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0XC:thru::f("through") ; Web Freq 342.37 | Fixes 1 word, but misspells thru (Common slang)
 :B0XC:ths::f("the") ; Web Freq 23135.85 | Fixes 1 word
 :B0XC:tra::f("try") ; Web Freq 114.38 | Fixes 1 word
+:B0XC:ture::f("true") ; Web Freq 96.27 | Fixes 1 word 
 :B0XC:wou::f("you") ; Web Freq 2996.18 | Fixes 1 word
 
 ; ============== End of main list ====================
@@ -7407,9 +7450,3 @@ ACitemsEndAt := A_LineNumber - 3 ; hh2 validity checks will skip lines after her
 ;-------------------------------------------------------------------------------
 
 
-:B0X*?:consici::f("consci") ; Web Freq 23.56 | Fixes 58 words
-:B0X*?:nconsic::f("nconsc") ; Web Freq 3.14 | Fixes 18 words
-:B0X*?:bconsic::f("bconsc") ; Web Freq 0.94 | Fixes 5 words
-:B0X*?:consicr::f("conscr") ; Web Freq 0.53 | Fixes 10 words
-:B0X*?:fconsic::f("fconsc") ; Web Freq 0.01 | Fixes 3 words
-:B0X*:consice::f("concise") ; Web Freq 3.77 | Fixes 6 words 

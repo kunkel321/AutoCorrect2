@@ -553,7 +553,7 @@ SetupTrayMenu() {
     AddItem("AutoCorrectLog", "Open AutoCorrect Log", (*) => Utils.OpenFileAtEnd(Config.AutoCorrectsLogFile), "log-Blue.ico")
     AddItem("ResetHHWindowPosition", "Reset HH Window Position", (*) => WindowPos.Reset(), "repeat-Blue.ico") ; Forgets the saved spot; next open is centered.
     AddItem("SettingsManager", "Open Settings Manager", (*) => Run(Config.SettingsManager), "settings-Blue.ico")
-    AddItem("SettingsDashboard", "Open Settings Dashboard", (*) => OpenSettingsDashboard(), "settings-Blue.ico")
+    AddItem("SettingsDashboard", "Open Settings Dashboard", (*) => OpenSettingsDashboard(), "settingsDash-Blue.ico")
     if FileExist("..\Tools\Updater.exe")
         AddItem("CheckForUpdates", "Check for Updates", (*) => Run("..\Tools\Updater.exe"), "update-Blue.ico")
     AddItem("RestartScript", "Restart Script", (*) => Reload(), "repeat-Blue.ico")
@@ -1305,7 +1305,7 @@ class UI {
             name: "SettingsDash",
             text: " Settings Dashboard",
             action: (*) => OpenSettingsDashboard(),
-            icon: A_ScriptDir "\..\Resources\Icons\settings-Blue.ico"
+            icon: A_ScriptDir "\..\Resources\Icons\settingsDash-Blue.ico"
         })
                 
         ; Check if tool is present, add button.
@@ -2431,6 +2431,15 @@ class UIActions {
         replacementText := Trim(UI.Controls["ReplacementEdit"].Value, "`n`t ")
         if replacementText = ""
             replacementText := " " ; Prevent error if empty
+        
+        ; Word Finder: "=pattern" or "~letters" in the Replacement box turns the two
+        ; word lists into a wildcard search or an anagram finder (class WordFinder).
+        ; It runs on a short timer so a fast typist doesn't search on every key, and
+        ; it leaves the Options box and the Beg/Mid/End radios alone.
+        if WordFinder.IsQuery(replacementText) {
+            WordFinder.Schedule()
+            return
+        }
             
         options := UI.Controls["OptionsEdit"].Text
         
@@ -4555,10 +4564,18 @@ class Utils {
         ; If clipboard contains a hotstring, parse it
         if RegExMatch(clipContent, hsRegex, &hotstr) {
             UI.Controls["TriggerEdit"].Text := hotstr.Trig
-            UI.Controls["OptionsEdit"].Value := hotstr.Opts
-            UI.Controls["FunctionCheck"].Value := Config.MakeAcFuncByDefault
+            ; The Options box is the source of truth for the Function box (SyncOptionsUI),
+            ; so the two must agree here.  A bare "::trig::repl" (MCLogger, Suggester) has
+            ; no options at all; with Function ticked it needs B0X, or the next sync (e.g.
+            ; clicking a Beg/Mid/End radio) reads "no B0X" and unticks Function and Log.
+            parsedOpts := hotstr.Opts
+            isFuncForm := Config.MakeAcFuncByDefault || (InStr(parsedOpts, "B0") && InStr(parsedOpts, "X"))
+            if isFuncForm
+                parsedOpts := "B0X" StrReplace(StrReplace(parsedOpts, "B0", ""), "X", "")
+            UI.Controls["OptionsEdit"].Value := parsedOpts
+            UI.Controls["FunctionCheck"].Value := isFuncForm ? 1 : 0
             UI.Controls["PasteCheck"].Value    := 0
-            UI.Controls["LogCheck"].Value      := Config.MakeAcFuncByDefault  ; log if function
+            UI.Controls["LogCheck"].Value      := isFuncForm ? 1 : 0  ; log if function
             
             Sleep(200)  ; prevents intermittent error
             
@@ -4600,15 +4617,11 @@ class Utils {
             
             State.OrigReplacement := hotstr.Repl
             
-            ; Set radio buttons based on options
-            if InStr(hotstr.Opts, "*") && InStr(hotstr.Opts, "?")
-                UI.Controls["MiddleRadio"].Value := 1
-            else if InStr(hotstr.Opts, "*")
-                UI.Controls["BeginningRadio"].Value := 1
-            else if InStr(hotstr.Opts, "?")
-                UI.Controls["EndingRadio"].Value := 1
-            else
-                UI.Controls["MiddleRadio"].Value := 1
+            ; Beg/Mid/End radios, the Options Reference radios and the Function box all
+            ; follow the Options box.  Function was set just above to match it, so this
+            ; leaves Log/Paste alone.  (The old code here ticked Middle for options with
+            ; no * or ?, which disagreed with the Options box.)
+            UIActions.SyncOptionsUI()
             
             ; Determine AC vs BP using the same heuristic as HandleNormalStartup:
             ; more than 2 spaces (3+ words) or a newline in the replacement = boilerplate.
@@ -4848,7 +4861,7 @@ class WordList {
             return true
         if !FileExist(Config.WordListFile)
             return false
-        try txt := FileRead(Config.WordListFile)   ; default encoding, same as the old Loop Read
+        try txt := FileRead(Config.WordListFile, "UTF-8")   ; UTF-8 (BOM or not): the diacritic entries (café, ...) showed as mojibake under the ANSI default
         catch as err {
             LogError("Could not read word list " Config.WordListFile ": " err.Message)
             return false
@@ -4871,7 +4884,9 @@ class WordList {
         out := ""
         ; A multi-line replacement (boilerplate) can't match a single word -- and
         ; would match ACROSS lines of the in-memory list, so stop here.
-        if (needle = "" || InStr(needle, "`n") || InStr(needle, "`r"))
+        ; A blank needle (FilterWordLists passes " " for an empty box) would match the
+        ; space inside every multi-word entry, so it matches nothing instead.
+        if (Trim(needle) = "" || InStr(needle, "`n") || InStr(needle, "`r"))
             return ""
         nl := StrLower(needle)
         if (mode = "whole")
@@ -4896,6 +4911,202 @@ class WordList {
             start := le     ; next match must be on a later line (each word counted once)
         }
         return out
+    }
+}
+
+; =============== WORD FINDER (wildcard search / anagrams) ===============
+
+; Typed into the Replacement box (single line), these turn the Exam pane's two
+; word lists into a search of the Exam pane word list:
+;   =pattern   wildcard search.   ?  any one character      *  any run (even none)
+;                                 @  any vowel              #  any consonant
+;                                 [abc] one of a, b, c      [^abc] none of them
+;              Left list: matches in word-list order.  Right list: longest first.
+;   ~letters   anagrams.  Left list: words that use all the letters.  Right list:
+;              every word of 3+ letters you can make from them, longest first.
+;              ? is a blank tile (any letter).
+; Matching is case-insensitive and covers whole entries only.
+class WordFinder {
+    static MaxShow := 2000          ; longest list put in a box (the label has the full count)
+    static MinSubWord := 3          ; shortest "words you can make" entry
+    static Vowels := "aeiouàáâäãåæèéêëìíîïòóôöõøœùúûü"
+    static Consonants := "b-df-hj-np-tv-zçñß"
+
+    static IsQuery(text) {
+        text := Trim(text, "`r`n`t ")
+        return RegExMatch(text, "^=[^\n]+$") || RegExMatch(text, "^~[\p{L}?]+$")
+    }
+
+    ; Called from FilterWordLists on every Replacement change; re-arming restarts the delay.
+    static Schedule() {
+        static runner := ObjBindMethod(WordFinder, "Run")
+        SetTimer(runner, -250)
+    }
+
+    static Run() {
+        text := Trim(UI.Controls["ReplacementEdit"].Value, "`r`n`t ")
+        if !this.IsQuery(text)       ; the box changed back to normal text meanwhile
+            return
+        this.OpenExamPane()
+        if !WordList.Load() {
+            this.Show("Word list", "Comparison`nword list`nnot found", 0, "", "", 0)
+            return
+        }
+        if SubStr(text, 1, 1) = "="
+            this.Wildcard(SubStr(text, 2))
+        else
+            this.Anagrams(SubStr(text, 2))
+    }
+
+    ; The results only show in the Exam pane, so open it if it is shut.
+    static OpenExamPane() {
+        if State.ExamPaneOpen
+            return
+        UI.Controls["ExamButton"].Text := "&Done"
+        if UI.Controls["SizeToggle"].Text = "Make Smaller"
+            UIActions.ToggleSize()
+        UIActions.ShowHideControlPane(false)
+        UIActions.ShowHideExamPane(true)
+        State.ExamPaneOpen := 1
+        UI.MainForm.Show(WindowPos.Keep())
+    }
+
+    static Wildcard(pattern) {
+        body := this.ToRegex(pattern)
+        if (body = "") {             ; e.g. an unclosed [ while still typing
+            this.Show("Matches", "", 0, "Longest first", "", 0)
+            return
+        }
+        try words := this.Collect("im)^" body "$")
+        catch {
+            this.Show("Matches", "", 0, "Longest first", "", 0)
+            return
+        }
+        this.Show("Matches", this.Join(words), words.Length
+                , "Longest first", this.Join(this.ByLength(words)), words.Length)
+    }
+
+    ; Wildcard pattern -> regex body.  Everything that isn't a wildcard is literal.
+    static ToRegex(pattern) {
+        out := "", inSet := false
+        for ch in StrSplit(pattern) {
+            if inSet {               ; [...] passes through as a regex character class
+                out .= (ch = "\") ? "\\" : ch
+                if (ch = "]")
+                    inSet := false
+                continue
+            }
+            if (ch = "?")
+                out .= "[^\n]"
+            else if (ch = "*")
+                out .= "[^\n]*"
+            else if (ch = "@")
+                out .= "[" this.Vowels "]"
+            else if (ch = "#")
+                out .= "[" this.Consonants "]"
+            else if (ch = "[") {
+                out .= "["
+                inSet := true
+            }
+            else
+                out .= RegExReplace(ch, "[\\.^$|()+{}\]]", "\$0")
+        }
+        return inSet ? "" : out
+    }
+
+    static Anagrams(letters) {
+        letters := StrLower(letters)
+        n := StrLen(letters)
+        avail := Map(), blanks := 0, letterSet := ""
+        for ch in StrSplit(letters) {
+            if (ch = "?") {
+                blanks++
+                continue
+            }
+            avail[ch] := avail.Get(ch, 0) + 1
+            if !InStr(letterSet, ch, true)
+                letterSet .= ch
+        }
+        ; The regex only pre-filters (right letters, right length); the letter
+        ; count check below makes it exact.  A blank lets any letter through.
+        cls := blanks ? "[^\n ]" : "[" letterSet "]"
+        minLen := Min(this.MinSubWord, n)
+        exact := [], subs := []
+        for word in this.Collect("im)^" cls "{" minLen "," n "}$") {
+            if !this.Fits(word, avail, blanks)
+                continue
+            subs.Push(word)
+            if (StrLen(word) = n)
+                exact.Push(word)
+        }
+        this.Show("Anagrams", this.Join(exact), exact.Length
+                , "Words in it", this.Join(this.ByLength(subs)), subs.Length)
+    }
+
+    ; Can word be spelled from the letters in avail (plus blanks)?
+    static Fits(word, avail, blanks) {
+        need := avail.Clone()
+        for ch in StrSplit(StrLower(word)) {
+            if need.Get(ch, 0) > 0
+                need[ch] -= 1
+            else if blanks > 0
+                blanks--
+            else
+                return false
+        }
+        return true
+    }
+
+    ; Every whole entry of the word list that the regex matches, in list order.
+    static Collect(regex) {
+        global HH_WordsOrig
+        words := []
+        pos := 1
+        while (pos := RegExMatch(HH_WordsOrig, regex, &m, pos)) {
+            if m.Len
+                words.Push(m[0])
+            pos += Max(m.Len, 1)
+        }
+        return words
+    }
+
+    ; Longest first; equal lengths keep list order.  Buckets, not Sort -- no
+    ; callback per comparison, so it stays quick for tens of thousands of words.
+    static ByLength(words) {
+        buckets := Map(), longest := 0
+        for w in words {
+            len := StrLen(w)
+            if !buckets.Has(len)
+                buckets[len] := []
+            buckets[len].Push(w)
+            longest := Max(longest, len)
+        }
+        out := []
+        loop longest {
+            len := longest - A_Index + 1
+            if buckets.Has(len)
+                for w in buckets[len]
+                    out.Push(w)
+        }
+        return out
+    }
+
+    static Join(words) {
+        out := ""
+        loop Min(words.Length, this.MaxShow)
+            out .= words[A_Index] "`n"
+        if (words.Length > this.MaxShow)
+            out .= "... and " (words.Length - this.MaxShow) " more"
+        return out
+    }
+
+    static Show(leftName, leftText, leftCount, rightName, rightText, rightCount) {
+        UI.Controls["TriggerMatchesEdit"].Value     := leftText
+        UI.Controls["TriggerMatchLabel"].Text       := leftName " [" leftCount "]"
+        UI.Controls["ReplacementMatchesEdit"].Value := rightText
+        UI.Controls["ReplacementMatchLabel"].Text   := rightName " [" rightCount "]"
+        UI.Controls["TriggerFreqLabel"].Text        := "Web Freq [-]"
+        UI.Controls["ReplacementFreqLabel"].Text    := "Web Freq [-]"
     }
 }
 
@@ -5342,7 +5553,7 @@ class HelpSystem {
         
         this.helpTexts["TriggerEdit"] := "This is the Trigger string edit box.`n`nThe text entered here is what will be watched-for and will trigger the hotstring replacement.`n`nFor AutoCorrect entries, this will usually be a misspelled word or word-part.  Or it might be a short phrase with a grammar error.`n`nFor boilerplate template entries, this will be an easy to remember acronym or short string. When multiple lines of text, or more than three words, are selected, and the hotkey is pressed, an acronym is auto-generated from the first letter of the first words. Try it with this paragraph :) Optionally assign a default prefix character in the variables near the top of the code.`n`nWhen making single-word AutoCorrect entries, the number of potential misspellings will be shown in red above the editbox.`n`nPressing Shift+Left jumps to trigger box and moves cursor to home position."
         
-        this.helpTexts["ReplacementEdit"] := "This is the Replacement edit box.`n`nThe text entered here will replace the trigger text when the hotstring is activated.`n`nFor AutoCorrect items, this will be a corrected spelling or perhaps a short phrase with corrected grammar, but for boilerplate template items, this will be the actual boilerplate text.`n`nNote: When pressing the 'Spell' button, the string in the Replacement box gets looked-up.   It does not have to be selected first, though you can select a sub-portion of the content if desired.  The 'Look' button expects to find selected text though.`n`nPressing Shift+Right jumps to replacement box and moves cursor to end position."
+        this.helpTexts["ReplacementEdit"] := "This is the Replacement edit box.`n`nThe text entered here will replace the trigger text when the hotstring is activated.`n`nFor AutoCorrect items, this will be a corrected spelling or perhaps a short phrase with corrected grammar, but for boilerplate template items, this will be the actual boilerplate text.`n`nNote: When pressing the 'Spell' button, the string in the Replacement box gets looked-up.   It does not have to be selected first, though you can select a sub-portion of the content if desired.  The 'Look' button expects to find selected text though.`n`nPressing Shift+Right jumps to replacement box and moves cursor to end position.`n`nWord Finder: start the Replacement box with = or ~ to search the Exam pane word list instead (the results fill the two word lists, and the Exam pane opens if it is shut):`n`n=pattern  Wildcard search.`n   ?  any one character`n   *  any run of characters (or none)`n   @  any vowel`n   #  any consonant`n   [abc]  one of a, b or c;  [^abc]  none of them`n   e.g.  =un*able   =c?t   =#@#@#   =*ology`n   Left list: matches A-Z.  Right list: longest first.`n`n~letters  Anagrams.`n   Left list: words that use all the letters.`n   Right list: every word of 3+ letters you can make from them, longest first.`n   ?  is a blank tile (any letter), e.g.  ~retain?`n`nUp to 2000 words are listed; the label shows the full count.  Delete the = or ~ to go back to normal."
         
         this.helpTexts["CommentEdit"] := "This is the Comment edit box.`n`nComments are added to the hotstring as in-line AHK comments. They are useful for documenting what the hotstring does.`n`nFor AutoCorrect items: Web-Frequency totals and Potential Fixes are (optionally) automatically added to the comments.`n`nAuto comments also include a flag for potential misspellings.  If there are fewer than four words, the words are listed.  If more, the number of words is given. Tip: To prevent this flag from being added, delete any words from the Misspells box just before appending."
         
