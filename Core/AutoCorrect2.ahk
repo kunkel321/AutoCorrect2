@@ -5,7 +5,7 @@ SetWorkingDir(A_ScriptDir)
 ; ========================================
 ; This is AutoCorrect2, with HotstringHelper2
 ; A comprehensive tool for creating, managing, and analyzing hotstrings
-; Version: 11-27-2026 
+; Version: 12-05-2026 
 ; Author: kunkel321
 ; AI Used: Claude
 ; Inspired by: AutoCorrect.ahk (Jim Biancolo) https://www.biancolo.com/blog/autocorrect/
@@ -111,6 +111,7 @@ class Config {
     static RememberWindowPosition := 1       ; Reopen HH where it was last dragged to (else centered)
     static BeepOnAppend := 1                 ; Beep once a new rule is live (Reload paths beep via BeepOnStartup)
     static SpellCheckReplacement := 1        ; Windows spell check in HH's Replacement box (see SpellMark)
+    static SpellCheckSquiggles := 1          ; 1 = red squiggles under just the misspelled words; 0 = whole box turns red
     static EmptyFormDefaults := 0            ; Empty clipboard: AC defaults (opts, Function, Log, AC) instead of a bare form
     static DarkModeButtons := 1              ; darkButtons in colorThemeSettings.ini (ColorThemeIntegrator's "Dark buttons" box)
     
@@ -324,6 +325,7 @@ class Config {
         this.RememberWindowPosition     := this.ReadIni("HotstringHelper", "RememberWindowPosition", 1)
         this.BeepOnAppend               := this.ReadIni("HotstringHelper", "BeepOnAppend", 1)
         this.SpellCheckReplacement      := this.ReadIni("HotstringHelper", "SpellCheckReplacement", 1)
+        this.SpellCheckSquiggles        := this.ReadIni("HotstringHelper", "SpellCheckSquiggles", 1)
         this.EmptyFormDefaults          := this.ReadIni("HotstringHelper", "EmptyFormDefaults", 0)
         ; AutoCorrect
         this.DefaultAutoCorrectOpts     := this.ReadIni("HotstringHelper", "DefaultAutoCorrectOpts", "B0X")
@@ -531,6 +533,7 @@ IsSkiplistedFocused() {
 
 #Include "..\Includes\AcMsgBox.ahk" ; For custom msgbox system. -- REQUIRED
 #Include "..\Includes\DpiKeepSize.ahk" ; Keeps windows their size across monitors with different scales. -- REQUIRED
+#Include "..\Includes\HotstringConflicts.ahk" ; Conflict engine shared with ConflictingStringLocator (used by Check/Append). -- REQUIRED
 
 ; Initialize configuration
 Config.Init()
@@ -2933,12 +2936,28 @@ class UIActions {
 		; appendButton is only created when needed (a hidden control still occupies tab order).
 		this.ValidityDialog.SetFont("s11 " Config.FontColor)
 		
+		; "Append to No-Sort Section" is offered when the new item is only blocked by shorter
+		; AC items above it, and a re-check at the no-sort position came back clean.
+		; "Append + Move Longer to No-Sort" is offered when the new item works now, but only
+		; while a longer AC item stays above it (e.g. new :?:amil:: under :?:eamil::), so
+		; sorting the new item into the Main List could block the longer one.
+		plan := Validation.NoSortPlan
+		movePlan := Validation.MoveLongerPlan
+		extras := []
+		if IsObject(plan)
+			extras.Push(["Append to No-Sort Section", (*) => this._OnNoSortAppendClick(plan)])
+		if IsObject(movePlan)
+			extras.Push(["Append + Move Longer to No-Sort", (*) => this._OnMoveLongerAppendClick(movePlan)])
 		if appendOption {
 			appendButton := this.ValidityDialog.Add("Button",, "Append Anyway")
 			appendButton.OnEvent("Click", (*) => (this.AppendHotstring(UI.Controls["OptionsEdit"].Text, UI.Controls["TriggerEdit"].Text, UI.Controls["ReplacementEdit"].Text), this.ValidityDialog.Destroy()))
+			for b in extras
+				this.ValidityDialog.Add("Button", "x+5", b[1]).OnEvent("Click", b[2])
 			closeButton := this.ValidityDialog.Add("Button", "x+5 Default", "Close")
 		} else {
-			closeButton := this.ValidityDialog.Add("Button", "Default", "Close")
+			for i, b in extras
+				this.ValidityDialog.Add("Button", (i > 1 ? "x+5" : ""), b[1]).OnEvent("Click", b[2])
+			closeButton := this.ValidityDialog.Add("Button", (extras.Length ? "x+5 " : "") "Default", "Close")
 		}
 		closeButton.OnEvent("Click", (*) => this.ValidityDialog.Destroy())
 		
@@ -2963,6 +2982,129 @@ class UIActions {
 		WinSetAlwaysontop(1, "A")
 		this.ValidityDialog.OnEvent("Escape", (*) => this.ValidityDialog.Destroy())
 		closeButton.Focus()
+	}
+
+	; "Append to No-Sort Section" button.  The plan was made for the form as it was when
+	; it was checked, so refuse if the hotstring has been edited since then.
+	static _OnNoSortAppendClick(plan) {
+		options := UI.Controls["OptionsEdit"].Text
+		triggerText := UI.Controls["TriggerEdit"].Text
+		replacementText := UI.Controls["ReplacementEdit"].Text
+		if (Validation.PlanKey(options, triggerText, replacementText) != plan.key) {
+			AcMsgBox.Show("The hotstring was changed after it was checked.`n`nPlease click Check again.", "Append to No-Sort Section", 48)
+			return
+		}
+		this.AppendHotstring(options, triggerText, replacementText, plan)
+		try this.ValidityDialog.Destroy()
+	}
+
+	; Writes the finished hotstring text into the AC library just above line plan.anchor
+	; (the bottom of the no-sort section, or directly above a shorter blocking item that
+	; is itself in the no-sort section).  Keeps the file's BOM and line endings.
+	; Returns false (after telling the user) if it couldn't.
+	static _InsertInNoSort(wholeString, plan) {
+		path := Config.HotstringLibrary
+		title := "Append to No-Sort Section"
+		try {
+			buf := FileRead(path, "RAW m3")
+			hasBom := (buf.Size >= 3) && (NumGet(buf, 0, "UChar") = 0xEF) && (NumGet(buf, 1, "UChar") = 0xBB) && (NumGet(buf, 2, "UChar") = 0xBF)
+			lines := StrSplit(FileRead(path, "UTF-8"), "`n")
+		} catch as err {
+			AcMsgBox.Show("Couldn't read " path ":`n" err.Message, title, 16)
+			return false
+		}
+		idx := plan.anchor
+		if (idx > lines.Length) || (RTrim(lines[idx], "`r") !== plan.anchorText) {
+			AcMsgBox.Show(path " changed after the check, so the insert point may have moved.`n`nPlease click Check again.", title, 48)
+			return false
+		}
+		eol := InStr(lines[1], "`r") ? "`r" : ""   ; the `n is added when joining
+		newLines := StrSplit(StrReplace(wholeString, "`r`n", "`n"), "`n")
+		out := ""
+		for n, raw in lines {
+			if (n = idx) {
+				for nl in newLines
+					out .= nl eol "`n"
+			}
+			out .= raw (n < lines.Length ? "`n" : "")
+		}
+		return this._WriteLibrary(path, out, hasBom, title)
+	}
+
+	; "Append + Move Longer to No-Sort" button: moves the longer existing item(s) into the
+	; no-sort section, then appends the new item at the bottom as usual (live, no reload:
+	; the longer items were loaded at startup, so they still win the tie at runtime).
+	static _OnMoveLongerAppendClick(movePlan) {
+		options := UI.Controls["OptionsEdit"].Text
+		triggerText := UI.Controls["TriggerEdit"].Text
+		replacementText := UI.Controls["ReplacementEdit"].Text
+		if (Validation.PlanKey(options, triggerText, replacementText) != movePlan.key) {
+			AcMsgBox.Show("The hotstring was changed after it was checked.`n`nPlease click Check again.", "Append + Move Longer to No-Sort", 48)
+			return
+		}
+		if !this._MoveLinesToNoSort(movePlan)
+			return
+		this.AppendHotstring(options, triggerText, replacementText)
+		try this.ValidityDialog.Destroy()
+	}
+
+	; Moves movePlan.items ({index, text}) from where they are to just above line
+	; movePlan.insertAt (the bottom of the no-sort section) in the AC library.
+	; Returns false (after telling the user) if it couldn't.
+	static _MoveLinesToNoSort(movePlan) {
+		path := Config.HotstringLibrary
+		title := "Append + Move Longer to No-Sort"
+		try {
+			buf := FileRead(path, "RAW m3")
+			hasBom := (buf.Size >= 3) && (NumGet(buf, 0, "UChar") = 0xEF) && (NumGet(buf, 1, "UChar") = 0xBB) && (NumGet(buf, 2, "UChar") = 0xBF)
+			lines := StrSplit(FileRead(path, "UTF-8"), "`n")
+		} catch as err {
+			AcMsgBox.Show("Couldn't read " path ":`n" err.Message, title, 16)
+			return false
+		}
+		changedMsg := path " changed after the check, so the line numbers may have moved.`n`nPlease click Check again."
+		at := movePlan.insertAt
+		if (at > lines.Length) || (RTrim(lines[at], "`r") !== movePlan.insertAtText) {
+			AcMsgBox.Show(changedMsg, title, 48)
+			return false
+		}
+		removeAt := Map(), moved := []
+		for it in movePlan.items {
+			if (it.index > lines.Length) || (RTrim(lines[it.index], "`r") !== it.text) {
+				AcMsgBox.Show(changedMsg, title, 48)
+				return false
+			}
+			removeAt[it.index] := true
+			moved.Push(lines[it.index])
+		}
+		eol := InStr(lines[1], "`r") ? "`r" : ""
+		out := ""
+		for n, raw in lines {
+			if (n = at) {
+				for m in moved
+					out .= RTrim(m, "`r") eol "`n"
+			}
+			if !removeAt.Has(n)
+				out .= raw "`n"
+		}
+		out := SubStr(out, 1, -1)   ; no extra newline at the end of the file
+		return this._WriteLibrary(path, out, hasBom, title)
+	}
+
+	; Writes a library through a temp file, so a failed write can't leave it half-written.
+	static _WriteLibrary(path, text, hasBom, title) {
+		tmp := path ".tmp"
+		try {
+			fh := FileOpen(tmp, "w", hasBom ? "UTF-8" : "UTF-8-RAW")
+			fh.Write(text)
+			fh.Close()
+			FileMove(tmp, path, true)
+		} catch as err {
+			try FileDelete(tmp)
+			AcMsgBox.Show("Couldn't write " path ":`n" err.Message "`n`nThe library was not changed.", title, 16)
+			return false
+		}
+		return true
 	}
 
 	; Scan a HOTSTRING BOX validation message for the location tags that
@@ -3025,8 +3167,10 @@ class UIActions {
 		AcMsgBox.Show("No line number was found in the conflict message.`n`nIn the middle box, select part of the hotstring you want to see, then click Look Up again.", "Nothing To Look Up", 64)
 	}
 		
-    ; Construct and append hotstring to library
-    static AppendHotstring(options, triggerText, replacementText) {
+    ; Construct and append hotstring to library.
+    ; noSortPlan (from Validation.NoSortPlan): insert into the no-sort section of the AC
+    ; library instead of appending at the bottom, then reload (see RegisterHotstringLive).
+    static AppendHotstring(options, triggerText, replacementText, noSortPlan := 0) {
         wholeString := ""
         commentText := ""
         autoComment := ""
@@ -3192,7 +3336,11 @@ class UIActions {
             ; Append to library file
             ; UTF-8 explicitly: AHK loads the libraries as UTF-8, but FileAppend's default
             ; is the ANSI code page, which would write a diacritic (ø) as a byte AHK can't read.
-            FileAppend("`n" wholeString, targetLibrary, "UTF-8")
+            if IsObject(noSortPlan) {
+                if !this._InsertInNoSort(wholeString, noSortPlan)
+                    return
+            } else
+                FileAppend("`n" wholeString, targetLibrary, "UTF-8")
             
             ; Both normal and Ctrl+Click register the hotstring live (no restart needed).
             ; Normal click: also runs AutoEnterNewReplacement and hides the form.
@@ -3212,7 +3360,8 @@ class UIActions {
             isFuncStyle := (UI.Controls["FunctionCheck"].Value = 1)
             pasteCapture := UI.Controls["PasteCheck"].Value
             logCapture   := UI.Controls["LogCheck"].Value
-            SetTimer(() => UIActions.RegisterHotstringLive(optsCopy, trigCopy, replCopy, isFuncStyle, logCapture, pasteCapture), -1)
+            reloadNeeded := IsObject(noSortPlan)
+            SetTimer(() => UIActions.RegisterHotstringLive(optsCopy, trigCopy, replCopy, isFuncStyle, logCapture, pasteCapture, reloadNeeded), -1)
             
             if GetKeyState("Ctrl") {
                 ; Stay open for next entry
@@ -3234,7 +3383,15 @@ class UIActions {
     ; isFuncStyle is passed in from AppendHotstring (captured at append time) rather
     ; than re-read from UI state here, because this method runs on a deferred timer
     ; and the UI could have changed between the append and the registration.
-    static RegisterHotstringLive(options, triggerText, replacementText, isFuncStyle, logVal := 1, pasteVal := 0) {
+    static RegisterHotstringLive(options, triggerText, replacementText, isFuncStyle, logVal := 1, pasteVal := 0, forceReload := false) {
+        ; Items put in the no-sort section must load ABOVE a shorter item they tie with.
+        ; A live Hotstring() is created after everything else, so it would lose that tie
+        ; until the next restart.  Reload instead.
+        if forceReload {
+            Reload()
+            return
+        }
+
         ; Determine the effective options string as built by AppendHotstring.
         ; Function-style entries use B0X; multi-line and plain entries strip those.
         isMultiLine  := InStr(replacementText, "`n")
@@ -3363,8 +3520,22 @@ class UIActions {
 ; =============== HOTSTRING VALIDATION ===============
 
 class Validation {
+    ; Set by the last validation when the new item is only blocked by shorter AC items
+    ; above it, and would work if it went into the no-sort section.  0 otherwise.
+    ; { anchor, anchorText, key } -- see _PlanNoSort().
+    static NoSortPlan := 0
+    ; Set when the new item works now, but only while longer AC Main List items stay
+    ; above it (see _PlanMoveLonger).  { items: [{index, text}], insertAt, insertAtText, key }
+    static MoveLongerPlan := 0
+
+    ; Parsed library items, re-read only when a library (or the #Include chain) changes.
+    static _cache := 0
+    static _cacheKey := ""
+
     ; Validate a hotstring for potential issues
     static ValidateHotstring(options, triggerText, replacementText) {
+        this.NoSortPlan := 0
+        this.MoveLongerPlan := 0
         result := {
             validOpts: "",
             validHot: "",
@@ -3409,7 +3580,7 @@ class Validation {
         }
         
         ; Validate trigger string
-        this._ValidateTriggerString(triggerText, options, result)
+        this._ValidateTriggerString(triggerText, options, replacementText, result)
         
         ; Validate replacement string
         if replacementText = "" {
@@ -3456,108 +3627,48 @@ class Validation {
         return result
     }
     
-    ; Validate trigger string against existing hotstrings
-    static _ValidateTriggerString(triggerText, options, result) {
+    ; Validate trigger string against existing hotstrings.
+    ; The conflict logic is the shared HsConflict engine (..\Includes\HotstringConflicts.ahk),
+    ; the same one ConflictingStringLocator uses.  The proposed item is placed where Append
+    ; would really put it (bottom of the AC or BP file) and compared both ways with every
+    ; library item, so the report says WHICH item would stop working, and why.
+    static _ValidateTriggerString(triggerText, options, replacementText, result) {
         validHotDupes := ""
         validHotMisspells := ""
-        
+
         if triggerText = "" || triggerText = Config.BoilerplatePrefix || triggerText = Config.BoilerplateSuffix {
             result.validHot := "HotString box should not be empty."
             return
         }
-        
+
         if InStr(triggerText, ":") {
             result.validHot := "Don't include colons."
             return
         }
-        
-        ; Check for duplicates and conflicts in the hotstring library/libraries.
-        ; _GetCombinedHotstringContent returns an array of {line, lineNum, source} objects
-        ; so that each conflict can report its REAL file line number and which file it came from.
+
         try {
-            entries := this._GetCombinedHotstringContent()
+            lib := this._LoadLibraryItems()
             multiLib := Config.MultiLibActive()
+            newItem := this._MakeProposedItem(options, triggerText, replacementText, lib)
 
-            ; Strip B0 and X from proposed options before comparisons —
-            ; these are f() function mechanics only, not conflict-relevant.
-            propOpts := StrReplace(StrReplace(options, "B0", ""), "X", "")
-
-            for entry in entries {
-                currentLine := entry.line
-                currentLineNum := entry.lineNum
-                currentSource := entry.source   ; "AC", "BP" or "DI"
-
-                ; Build the location tag shown in conflict messages.
-                ; When only one library is scanned, omit the AC/BP/DI prefix to keep
-                ; messages identical to the pre-dual-library format.
-                if multiLib
-                    locTag := "[" currentSource " line " currentLineNum "]"
-                else
-                    locTag := "[line " currentLineNum "]"
-
-                ; Look for hotstring definition
-                if RegExMatch(currentLine, "i):(?P<Opts>[^:]*):(?P<Trig>[^:]+)", &match) {
-                    currentOpts := StrReplace(StrReplace(Trim(match.Opts), "B0", ""), "X", "")
-                    currentTrig := LTrim(match.Trig)
-                    
-                    ; Check 1: Exact duplicate (same trigger, same firing options)
-                    if triggerText = currentTrig && propOpts = currentOpts {
-                        validHotDupes := "`nDuplicate trigger string found " locTag ".`n---> " currentLine
-                        result.showLookupBox := 1
-                        result.lookupSource := currentSource
-                        continue
-                    }
-                    
-                    ; Check 2: Word-middle conflicts (*?)
-                    if (InStr(currentTrig, triggerText) && InStr(propOpts, "*") && InStr(propOpts, "?")) ||
-                       (InStr(triggerText, currentTrig) && InStr(currentOpts, "*") && InStr(currentOpts, "?")) {
-                        validHotDupes .= "`nWord-Middle conflict found " locTag ", where one of the strings will be nullified by the other.`n---> " currentLine
-                        result.showLookupBox := 1
-                        result.lookupSource := currentSource
-                        continue
-                    }
-                    
-                    ; Check 3: Same trigger, different firing options
-                    if currentTrig = triggerText {
-                        if (InStr(currentOpts, "*") && !InStr(currentOpts, "?") &&
-                            InStr(propOpts, "?") && !InStr(propOpts, "*")) ||
-                        (InStr(currentOpts, "?") && !InStr(currentOpts, "*") &&
-                            InStr(propOpts, "*") && !InStr(propOpts, "?")) {
-                            ; One is word-beginning, other is word-ending -- may be intentional
-                            validHotDupes .= "`nDuplicate trigger found " locTag ", but maybe okay, because one is word-beginning and other is word-ending.`n---> " currentLine
-                        } else {
-                            ; Same trigger, any other options difference -- functional duplicate
-                            validHotDupes .= "`nDuplicate trigger string found (different options) " locTag ".`n---> " currentLine
-                        }
-                        result.showLookupBox := 1
-                        result.lookupSource := currentSource
-                        continue
-                    }
-                    
-                    ; Check 4: Word-beginning conflicts (*)
-                    if (InStr(currentOpts, "*") && currentTrig = SubStr(triggerText, 1, StrLen(currentTrig))) ||
-                       (InStr(propOpts, "*") && triggerText = SubStr(currentTrig, 1, StrLen(triggerText))) {
-                        validHotDupes .= "`nWord Beginning conflict found " locTag ", where one of the strings is a subcomponent of the other. Whichever appears last will never be expanded.`n---> " currentLine
-                        result.showLookupBox := 1
-                        result.lookupSource := currentSource
-                        continue
-                    }
-                    
-                    ; Check 5: Word-ending conflicts (?) -- length guard prevents false match on equal-length triggers
-                    if (InStr(currentOpts, "?") && StrLen(currentTrig) < StrLen(triggerText) && currentTrig = SubStr(triggerText, -StrLen(currentTrig))) ||
-                       (InStr(propOpts,    "?") && StrLen(triggerText) < StrLen(currentTrig)  && triggerText = SubStr(currentTrig, -StrLen(triggerText))) {
-                        validHotDupes .= "`nWord Ending conflict found " locTag ", where one of the strings is a supercomponent of the other. The longer of the strings should appear before the other, in your code.`n---> " currentLine
-                        result.showLookupBox := 1
-                        result.lookupSource := currentSource
-                        continue
-                    }
-                }
+            found := this._FindConflicts(newItem, lib.items, true)   ; true: also "Fragile" pairs
+            for r in found {
+                existing := (r.b == newItem) ? r.a : r.b
+                validHotDupes .= "`n" this._ConflictMessage(r, newItem, multiLib)
+                result.showLookupBox := 1
+                result.lookupSource := existing.lib
             }
-            
+
+            ; Blocked only by shorter AC items above it?  Then it can go in the no-sort section.
+            this.NoSortPlan := this._PlanNoSort(newItem, found, lib, options, triggerText, replacementText)
+            ; Works now, but only while longer items stay above it?  Offer to move those.
+            this.MoveLongerPlan := this._PlanMoveLonger(newItem, found, lib, options, triggerText, replacementText)
+
             ; Check for previously removed hotstrings
+            propOpts := StrReplace(StrReplace(options, "B0", ""), "X", "")
             if FileExist(Config.RemovedHsFile) {
                 removedContent := FileRead(Config.RemovedHsFile)
-                
+
                 loop parse, removedContent, "`n", "`r" {
                     if RegExMatch(A_LoopField, "i):(?P<Opts>[^:]*):(?P<Trig>[^:]+)", &match) {
                         removedOpts := StrReplace(StrReplace(Trim(match.Opts), "B0", ""), "X", "")
@@ -3569,19 +3680,21 @@ class Validation {
                 }
             }
         }
-        catch {
-            validHotDupes := "`nError reading hotstring library. Please check file."
+        catch as err {
+            validHotDupes := "`nError reading hotstring library. Please check file.`n(" err.Message ")"
+            this.NoSortPlan := 0
+            this.MoveLongerPlan := 0
         }
-        
+
         ; Format the duplicate messages
         if validHotDupes != ""
             validHotDupes := SubStr(validHotDupes, 2)  ; Trim leading newline
-            
+
         ; Check for potential misspellings
         if State.TriggerMatches > 0 {
             validHotMisspells := "This trigger string will misspell [" State.TriggerMatches "] words."
         }
-        
+
         ; Combine results
         if validHotDupes && validHotMisspells
             result.validHot := validHotDupes "`n-" validHotMisspells
@@ -3590,77 +3703,290 @@ class Validation {
         else
             result.validHot := validHotDupes validHotMisspells
     }
-    
-    ; Helper method: Collect hotstrings from both libraries.
-    ; Returns an array of objects: { line, lineNum, source }
-    ;   line    - the raw hotstring line text
-    ;   lineNum - the REAL line number in the source file (for Ctrl+G navigation)
-    ;   source  - "AC" for HotstringLibrary, "BP" for BoilerplateHotstringLibrary,
-    ;             "DI" for DiacriticHotstringLibrary
-    static _GetCombinedHotstringContent() {
-        entries := []
 
-        ; --- Read main hotstring library (AC) ---
-        if FileExist(Config.HotstringLibrary) {
-            try {
-                fullContent := FileRead(Config.HotstringLibrary, "UTF-8")
-                scanning := false
-                loop parse, fullContent, "`n", "`r" {
-                    if !scanning {
-                        if InStr(A_LoopField, "; MARK: No Sort")
-                            scanning := true
-                        continue   ; skip everything before (and including) the MARK line
-                    }
-                    if SubStr(Trim(A_LoopField, " `t"), 1, 1) = ":"
-                        entries.Push({ line: A_LoopField, lineNum: A_Index, source: "AC" })
+    ; Compares the proposed item with every library item that could be involved.
+    ; Returns an array of HsConflict findings ({kind, a, b, why, partial, ...}).
+    ; Same-trigger pairs where one is *-only and the other ?-only (e.g. :*:teh / :?:teh)
+    ; are tolerated by the engine, and two triggers that don't contain each other
+    ; (e.g. teh / hte) are never compared.
+    ; fragile = true also returns "Fragile" pairs, but only the ones that matter here:
+    ; the new (shorter) AC item ties with a longer AC item that isn't in the no-sort
+    ; section.  Then sorting the new item into the Main List could block the longer one.
+    ; (A longer item in BP, or in the no-sort section, always stays above it.)
+    static _FindConflicts(newItem, items, fragile := false) {
+        found := []
+        for e in items {
+            if !InStr(e.trig, newItem.trig) && !InStr(newItem.trig, e.trig)
+                continue   ; neither trigger contains the other: can't conflict
+            r := HsConflict.Compare(e, newItem, true, fragile)   ; true: B0 and X don't make options "different"
+            if !IsObject(r)
+                continue
+            if (r.kind = "Fragile") && !((r.a == newItem) && (newItem.lib = "AC") && (r.b.lib = "AC") && !r.b.inNoSort)
+                continue
+            found.Push(r)
+        }
+        return found
+    }
+
+    ; One report entry for a finding, worded from the new item's point of view.
+    ; The location tag ("[line 489]" or "[AC line 489]") is what _ParseConflictTargets()
+    ; and the Look Up button read, so keep that shape.
+    static _ConflictMessage(r, newItem, multiLib) {
+        isNew := (r.b == newItem)   ; is the NEW item the one that gets hurt?
+        e := isNew ? r.a : r.b
+        tag := multiLib ? "[" e.lib " line " e.index "]" : "[line " e.index "]"
+        switch r.kind {
+            case "Dup":
+                msg := "Duplicate trigger string found " tag "."
+            case "Redundant":
+                if isNew
+                    msg := "Not needed: the item at " tag " already gives the same result, so your new item would never change anything."
+                else
+                    msg := "Your new item gives the same result as the longer item at " tag ", so that one would become redundant (it could be deleted)."
+            case "Fragile":
+                msg := "OK for now, but only while the longer item at " tag " stays above your new item.  If you sort your new item into the Main List, it could land above that one and block it.  Moving that item into the no-sort section makes the pair safe."
+            case "Order":
+                if isNew && (e.lib = newItem.lib)
+                    msg := "Wrong order: the shorter item at " tag " is above where your new item would go, so it fires first and blocks it.  Your new item can still work if it goes above that one" (newItem.lib = "AC" ? ", in the no-sort section." : ".")
+                else if isNew
+                    msg := "Wrong order: the shorter item at " tag " blocks your new item, because " e.lib " loads before " newItem.lib ".  This needs a manual fix."
+                else
+                    msg := "Your new item would block the longer item at " tag ", because " newItem.lib " loads before " e.lib ".  This needs a manual fix."
+            default:   ; "Dead"
+                if isNew {
+                    if r.why = "noZ"
+                        msg := "Conflict found " tag ": that item fires partway through your new trigger, and since it has no Z reset, your new item then fires on the changed text."
+                    else if r.why = "same"
+                        msg := "Duplicate trigger string found (different options) " tag ".  That item fires first, so your new item can never fire."
+                    else
+                        msg := "Conflict found " tag ": that item fires first while your new trigger is being typed, so your new item can never fire."
+                } else {
+                    if r.why = "noZ"
+                        msg := "Conflict found " tag ": your new item fires partway through that item's trigger, and since it has no Z reset, that item then fires on the changed text."
+                    else if r.why = "same"
+                        msg := "Duplicate trigger string found (different options) " tag ".  Your new item fires first, so that item could never fire."
+                    else
+                        msg := "Conflict found " tag ": your new item fires first while that item's trigger is being typed, so that item could never fire."
                 }
-                ; Fallback: if MARK was never found, re-scan from line 1
-                if !scanning {
-                    loop parse, fullContent, "`n", "`r" {
-                        if SubStr(Trim(A_LoopField, " `t"), 1, 1) = ":"
-                            entries.Push({ line: A_LoopField, lineNum: A_Index, source: "AC" })
+        }
+        if r.partial = "mid"
+            msg .= "  (Only partly: " (isNew ? "your new item" : "that item") " still works in the middle of words.)"
+        else if r.partial = "case"
+            msg .= "  (Only partly: " (isNew ? "your new item" : "that item") " still works for other capitalizations.)"
+        return msg "`n---> " e.line
+    }
+
+    ; The proposed hotstring as an HsConflict item, with the options Append will really
+    ; write, placed where Append will really put it: the bottom of the AC or BP file.
+    static _MakeProposedItem(options, triggerText, replacementText, lib) {
+        isBp := Config.SeparateLibForBoilerplates && UI.Controls.Has("BPRadio") && UI.Controls["BPRadio"].Value = 1
+        tag := isBp ? "BP" : "AC"
+        ; Same option handling as AppendHotstring()
+        if UI.Controls["FunctionCheck"].Value = 1
+            effOpts := "B0X" StrReplace(StrReplace(options, "B0", ""), "X", "")
+        else if InStr(replacementText, "`n")
+            effOpts := StrReplace(StrReplace(options, "B0", ""), "X", "")
+        else
+            effOpts := StrReplace(options, "X", "")
+        info := lib.libs[tag]
+        n := info.lineCount + 1
+        return HsConflict.NewItem(effOpts, triggerText, replacementText, replacementText != "", false
+            , info.zEnd, tag, n, info.order * 1000000 + n, false
+            , ":" effOpts ":" triggerText "::" replacementText)
+    }
+
+    ; If the new item is blocked only because shorter AC items sit above the bottom of
+    ; the file (an "Order" finding, e.g. new :*?:ngiht:: vs existing :*?:iht::), work out
+    ; where in the no-sort section it would go, re-check it there, and return a plan
+    ; only when that position comes back completely clean.
+    static _PlanNoSort(newItem, found, lib, options, triggerText, replacementText) {
+        marks := lib.acMarks
+        if (newItem.lib != "AC") || !IsObject(marks) || !marks.insertAt || !found.Length
+            return 0
+        anchor := marks.insertAt   ; bottom of the no-sort section
+        for r in found {
+            if (r.kind != "Order") || !(r.b == newItem) || (r.a.lib != "AC")
+                continue
+            ; A blocker that is itself in the no-sort section: go directly above it
+            if r.a.inNoSort && (r.a.index < anchor)
+                anchor := r.a.index
+        }
+        if (anchor = marks.insertAt) {
+            ; Make sure there was at least one movable Order finding
+            any := false
+            for r in found
+                any := any || ((r.kind = "Order") && (r.b == newItem) && (r.a.lib = "AC"))
+            if !any
+                return 0
+        }
+        if (anchor > lib.acLines.Length)
+            return 0
+        z := lib.acZAt[anchor]   ; #Hotstring Z state at that line
+        moved := HsConflict.NewItem(newItem.opts, newItem.trig, newItem.repl, newItem.hasRepl, false
+            , z, "AC", anchor, 2000000 + anchor - 0.5, true, newItem.line)
+        if this._FindConflicts(moved, lib.items).Length
+            return 0   ; would still clash with something there
+        return {anchor: anchor, anchorText: RTrim(lib.acLines[anchor], "`r")
+            , key: this.PlanKey(options, triggerText, replacementText)}
+    }
+
+    ; If the only findings are "Fragile" ones (the new item works now, but only while
+    ; longer AC Main List items stay above it), plan to move those longer items to the
+    ; bottom of the no-sort section.  Each is re-checked there first: the plan is only
+    ; offered if the move creates no conflict the item didn't already have, and only
+    ; for complete one-line items (not blockers, not multi-line items).
+    static _PlanMoveLonger(newItem, found, lib, options, triggerText, replacementText) {
+        marks := lib.acMarks
+        if !found.Length || !IsObject(marks) || !marks.insertAt || (marks.insertAt > lib.acLines.Length)
+            return 0
+        longers := [], seen := Map()
+        for r in found {
+            if (r.kind != "Fragile")
+                return 0   ; real conflicts too: those come first
+            b := r.b
+            if seen.Has(b.index)
+                continue
+            if b.blocker || !this._IsOneLineItem(lib.acLines, b.index)
+                return 0
+            seen[b.index] := true
+            longers.Push(b)
+        }
+        if !longers.Length
+            return 0
+        at := marks.insertAt
+        for k, b in longers {
+            before := this._ConflictKeys(b, b, lib.items, newItem)
+            moved := HsConflict.NewItem(b.opts, b.trig, b.repl, b.hasRepl, b.blocker
+                , lib.acZAt[at], "AC", at, 2000000 + at - 1 + k / 100, true, b.line)
+            for key in this._ConflictKeys(moved, b, lib.items, newItem)
+                if !before.Has(key)
+                    return 0
+        }
+        items := []
+        for b in longers
+            items.Push({index: b.index, text: b.line})
+        return {items: items, insertAt: at, insertAtText: RTrim(lib.acLines[at], "`r")
+            , key: this.PlanKey(options, triggerText, replacementText)}
+    }
+
+    ; The conflicts an item has with the library (skipping self, its original copy) and
+    ; with the new item, as a Map of "kind:lib:line" keys.
+    static _ConflictKeys(item, self, items, newItem) {
+        keys := Map()
+        for e in items {
+            if (e == self)
+                continue
+            if !InStr(e.trig, item.trig) && !InStr(item.trig, e.trig)
+                continue
+            r := HsConflict.Compare(e, item)
+            if IsObject(r)
+                keys[r.kind ":" e.lib ":" e.index] := true
+        }
+        r := HsConflict.Compare(item, newItem, true)
+        if IsObject(r)
+            keys[r.kind ":new"] := true
+        return keys
+    }
+
+    ; True if line idx is a complete one-line hotstring: something after the "::", and
+    ; no continuation section or { } block on the next line.  Only these can be moved.
+    static _IsOneLineItem(lines, idx) {
+        if (idx > lines.Length)
+            return false
+        line := RTrim(lines[idx], "`r")
+        if !RegExMatch(line, "::(.*)$", &m) || (Trim(RegExReplace(m[1], "\s+;.*$"), " `t") = "")
+            return false
+        k := idx + 1
+        while (k <= lines.Length) && (Trim(lines[k], " `t`r") = "")
+            k++
+        c := (k <= lines.Length) ? SubStr(Trim(lines[k], " `t`r"), 1, 1) : ""
+        return !((c = "(") || (c = "{"))
+    }
+
+    ; Identifies the form state a no-sort plan was made for.
+    static PlanKey(options, triggerText, replacementText) {
+        isBp := UI.Controls.Has("BPRadio") && UI.Controls["BPRadio"].Value
+        return options "|" triggerText "|" replacementText "|" UI.Controls["FunctionCheck"].Value "|" isBp
+    }
+
+    ; Reads and parses the libraries in #Include order (BP, AC, DI).  Cached; re-read
+    ; only when a library, AutoCorrect2.ahk or AutoCorrectSystem.ahk changes, or when
+    ; the BP/DI settings change.  Returns:
+    ;   items    - HsConflict items for every scanned hotstring line
+    ;   libs     - Map tag -> {order, lineCount, zEnd, path}
+    ;   acMarks  - FindMarkers() result for the AC file
+    ;   acLines  - the AC file's lines (for the no-sort insert point)
+    ;   acZAt    - #Hotstring Z state before each AC line
+    ; Scanned ranges (unchanged from earlier versions, except AC):
+    ;   AC from the ACitemsStartAt marker to the END of the file -- so the Nullifiers
+    ;      are included, and so are newly appended items not yet sorted into the Main List
+    ;   BP below "; MARK: Personal Hotstrings" (whole file if there's no MARK), only when
+    ;      SeparateLibForBoilerplates=1
+    ;   DI the whole file, only when it is loaded
+    static _LoadLibraryItems() {
+        bpOn := (Config.SeparateLibForBoilerplates = 1)
+        diOn := Config.DiacriticsActive() ? 1 : 0
+        systemFile := "..\Includes\AutoCorrectSystem.ahk"
+        defs := [
+            {tag: "BP", order: 1, path: Config.BoilerplateHotstringLibrary, scan: bpOn},
+            {tag: "AC", order: 2, path: Config.HotstringLibrary, scan: true},
+            {tag: "DI", order: 3, path: Config.DiacriticHotstringLibrary, scan: diOn}
+        ]
+        key := bpOn "|" diOn
+        for f in [A_ScriptFullPath, systemFile, defs[1].path, defs[2].path, defs[3].path]
+            key .= "|" f "=" (FileExist(f) ? FileGetTime(f, "M") "/" FileGetSize(f) : "-")
+        if IsObject(this._cache) && (key = this._cacheKey)
+            return this._cache
+
+        for d in defs {
+            SplitPath(d.path, &fileName)
+            d.name := fileName
+        }
+        zStarts := HsConflict.ZStartStates(A_ScriptFullPath, defs, Map("AutoCorrectSystem.ahk", systemFile))
+        out := {items: [], libs: Map(), acMarks: 0, acLines: [], acZAt: []}
+        zOn := false
+        for d in defs {
+            if zStarts.Has(d.tag)
+                zOn := zStarts[d.tag]
+            info := {order: d.order, lineCount: 0, zEnd: zOn, path: d.path}
+            out.libs[d.tag] := info
+            if !FileExist(d.path)
+                continue
+            lines := StrSplit(FileRead(d.path, "UTF-8"), "`n")
+            info.lineCount := lines.Length
+            marks := (d.tag = "AC") ? HsConflict.FindMarkers(lines) : {startAt: 1, endAt: lines.Length, noSortEnd: 0, insertAt: 0}
+            startAt := marks.startAt
+            if (d.tag = "AC") {
+                out.acMarks := marks
+                out.acLines := lines
+            } else if (d.tag = "BP") {
+                for n, raw in lines {
+                    if InStr(raw, "; MARK: Personal Hotstrings") {
+                        startAt := n + 1
+                        break
                     }
                 }
             }
-        }
-
-        ; --- Read boilerplate library (BP) only when SeparateLibForBoilerplates is on ---
-        if Config.SeparateLibForBoilerplates = 1 && FileExist(Config.BoilerplateHotstringLibrary) {
-            try {
-                fullContent := FileRead(Config.BoilerplateHotstringLibrary, "UTF-8")
-                scanning := false
-                loop parse, fullContent, "`n", "`r" {
-                    if !scanning {
-                        if InStr(A_LoopField, "; MARK: Personal Hotstrings")
-                            scanning := true
-                        continue
-                    }
-                    if SubStr(Trim(A_LoopField, " `t"), 1, 1) = ":"
-                        entries.Push({ line: A_LoopField, lineNum: A_Index, source: "BP" })
+            for n, raw in lines {
+                if (d.tag = "AC")
+                    out.acZAt.Push(zOn)   ; state BEFORE line n
+                line := RTrim(raw, "`r")
+                t := LTrim(line, " `t")
+                if (SubStr(t, 1, 1) = "#") {
+                    zOn := HsConflict.ApplyHotstringDirective(t, zOn)
+                    continue
                 }
-                ; Fallback: if MARK was never found, re-scan from line 1
-                if !scanning {
-                    loop parse, fullContent, "`n", "`r" {
-                        if SubStr(Trim(A_LoopField, " `t"), 1, 1) = ":"
-                            entries.Push({ line: A_LoopField, lineNum: A_Index, source: "BP" })
-                    }
-                }
+                if !d.scan || (n < startAt) || (SubStr(t, 1, 1) != ":")
+                    continue
+                item := HsConflict.ParseItem(line, n, d.tag, d.order, zOn, marks)
+                if IsObject(item)
+                    out.items.Push(item)
             }
+            info.zEnd := zOn
         }
-
-        ; --- Read diacritic library (DI) only when it is loaded (file present and
-        ; EnableDiacriticHotstrings=1).  No MARK line: every hotstring line is scanned.
-        if Config.DiacriticsActive() {
-            try {
-                fullContent := FileRead(Config.DiacriticHotstringLibrary, "UTF-8")
-                loop parse, fullContent, "`n", "`r" {
-                    if SubStr(Trim(A_LoopField, " `t"), 1, 1) = ":"
-                        entries.Push({ line: A_LoopField, lineNum: A_Index, source: "DI" })
-                }
-            }
-        }
-
-        return entries
+        this._cache := out
+        this._cacheKey := key
+        return out
     }
 }
 
@@ -3966,13 +4292,21 @@ class WindowPos {
 }
 
 ; HH Replacement box spell check through the Windows spell checker (ISpellChecker,
-; Win8+, offline; same dictionary as Windows' red squiggles).  A plain Edit can't
-; draw squiggles, so misspelled text turns red, and right-clicking a misspelled word
-; shows Windows' suggestions instead of the Edit's own menu.
+; Win8+, offline; same dictionary as Windows' red squiggles).  Right-clicking a
+; misspelled word shows Windows' suggestions instead of the Edit's own menu.
+; How misspellings are shown depends on the SpellCheckSquiggles ini key:
+;   1  A red squiggle under each misspelled word.  A plain Edit can't do that itself,
+;      so its painting is hooked (SetWindowSubclass): after the Edit draws its text,
+;      DrawSquiggles() draws a wavy line under each misspelled word.
+;   0  The whole box's text turns red while it holds a misspelling (the original way).
 class SpellMark {
     static checker := 0
     static avail := ""  ; "" until first use, then true/false.  Not "ready": names are case-insensitive, so Ready() would make it read-only
     static isRed := false
+    static hooked := false
+    static subclassCb := 0
+    static errText := ""   ; the text that errs was worked out for
+    static errs := []      ; its misspellings, from Errors()
 
     static __New() => OnMessage(0x205, ObjBindMethod(this, "OnRButtonUp")) ; WM_RBUTTONUP
 
@@ -4025,16 +4359,116 @@ class SpellMark {
         return list
     }
 
-    ; Red text while the box holds a misspelling.  Runs on each keystroke and when HH
-    ; opens; other code that sets the box's text catches up on the next keystroke.
+    ; Runs on each keystroke and when HH opens; other code that sets the box's text
+    ; catches up on the next keystroke (squiggles: on the next repaint).
     static Refresh() {
         if !this.Ready()
             return
-        bad := this.Errors(UI.Controls["ReplacementEdit"].Text).Length > 0
+        ctrl := UI.Controls["ReplacementEdit"]
+        if Config.SpellCheckSquiggles {
+            this.Hook(ctrl)
+            DllCall("InvalidateRect", "Ptr", ctrl.Hwnd, "Ptr", 0, "Int", 0) ; repaint -> DrawSquiggles
+            return
+        }
+        ; Whole box red while it holds a misspelling
+        bad := this.Errors(ctrl.Text).Length > 0
         if (bad != this.isRed) {
-            UI.Controls["ReplacementEdit"].SetFont(bad ? Config.ValidityDialogRed : Config.FontColor)
+            ctrl.SetFont(bad ? Config.ValidityDialogRed : Config.FontColor)
             this.isRed := bad
         }
+    }
+
+    ; ---------- Squiggles ----------
+
+    ; Hooks the Replacement box's window procedure, once.
+    static Hook(ctrl) {
+        if this.hooked
+            return
+        this.subclassCb := CallbackCreate(ObjBindMethod(this, "SubclassProc"), , 6)
+        if DllCall("comctl32\SetWindowSubclass", "Ptr", ctrl.Hwnd, "Ptr", this.subclassCb, "UPtr", 1, "UPtr", 0)
+            this.hooked := true
+        else
+            CallbackFree(this.subclassCb), this.subclassCb := 0
+    }
+
+    ; The Edit does its own drawing first.  After WM_PAINT the squiggles go on top.
+    ; An Edit also redraws a line directly (not through WM_PAINT) when you type or
+    ; select, which can wipe a squiggle, so a key release, click, or scroll asks for
+    ; one full repaint.  Only when there is something to draw, to keep it cheap.
+    static SubclassProc(hwnd, msg, wParam, lParam, id, refData) {
+        r := DllCall("comctl32\DefSubclassProc", "Ptr", hwnd, "UInt", msg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+        switch msg {
+            case 0x000F:                                    ; WM_PAINT
+                try this.DrawSquiggles(hwnd)
+            case 0x0101, 0x0202, 0x0115, 0x020A:            ; WM_KEYUP, WM_LBUTTONUP, WM_VSCROLL, WM_MOUSEWHEEL
+                if this.errs.Length
+                    DllCall("InvalidateRect", "Ptr", hwnd, "Ptr", 0, "Int", 0)
+            case 0x0082:                                    ; WM_NCDESTROY: unhook
+                DllCall("comctl32\RemoveWindowSubclass", "Ptr", hwnd, "Ptr", this.subclassCb, "UPtr", 1)
+                this.hooked := false
+        }
+        return r
+    }
+
+    ; Draws a red wavy line under each misspelled word, inside the Edit's text area.
+    static DrawSquiggles(hwnd) {
+        ; Re-check only when the text changed (covers code that sets .Text directly)
+        len := DllCall("GetWindowTextLengthW", "Ptr", hwnd, "Int")
+        buf := Buffer((len + 1) * 2, 0)
+        DllCall("GetWindowTextW", "Ptr", hwnd, "Ptr", buf, "Int", len + 1)
+        text := StrGet(buf)
+        if (text !== this.errText) {
+            this.errs := this.Errors(text)
+            this.errText := text
+        }
+        if !this.errs.Length
+            return
+
+        hdc := DllCall("GetDC", "Ptr", hwnd, "Ptr")
+        rc := Buffer(16, 0)
+        DllCall("SendMessageW", "Ptr", hwnd, "UInt", 0xB2, "Ptr", 0, "Ptr", rc) ; EM_GETRECT: the text area
+        DllCall("IntersectClipRect", "Ptr", hdc, "Int", NumGet(rc, 0, "Int"), "Int", NumGet(rc, 4, "Int")
+            , "Int", NumGet(rc, 8, "Int"), "Int", NumGet(rc, 12, "Int"))
+        hFont := DllCall("SendMessageW", "Ptr", hwnd, "UInt", 0x31, "Ptr", 0, "Ptr", 0, "Ptr") ; WM_GETFONT
+        oldFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", hFont, "Ptr")
+        tm := Buffer(60, 0)
+        DllCall("GetTextMetricsW", "Ptr", hdc, "Ptr", tm)
+        lineH := NumGet(tm, 0, "Int")                     ; tmHeight
+        ; Same red as the Validity dialog (picked for contrast with the form color).
+        rgb := Integer("0x" RegExReplace(SubStr(Config.ValidityDialogRed, 2), "i)^0x"))
+        bgr := ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF)
+        ; Squiggle size, scaled with DPI.  At 100-150%: a 2 px line, 3 px tall waves.
+        s := A_ScreenDPI / 96
+        penW := Max(2, Round(1.6 * s))
+        pen := DllCall("CreatePen", "Int", 0, "Int", penW, "UInt", bgr, "Ptr")
+        oldPen := DllCall("SelectObject", "Ptr", hdc, "Ptr", pen, "Ptr")
+        amp := Max(3, Round(2.5 * s)), stepX := Max(3, Round(3 * s))
+        size := Buffer(8, 0)
+        for e in this.errs {
+            pos := DllCall("SendMessageW", "Ptr", hwnd, "UInt", 0xD6, "Ptr", e.start, "Ptr", 0, "Ptr") ; EM_POSFROMCHAR
+            if (pos = -1 || (pos & 0xFFFFFFFF) = 0xFFFFFFFF)
+                continue
+            x := pos & 0xFFFF, y := (pos >> 16) & 0xFFFF
+            x := (x > 0x7FFF) ? x - 0x10000 : x           ; signed: scrolled out of view
+            y := (y > 0x7FFF) ? y - 0x10000 : y
+            word := SubStr(text, e.start + 1, e.len)
+            DllCall("GetTextExtentPoint32W", "Ptr", hdc, "WStr", word, "Int", StrLen(word), "Ptr", size)
+            w := NumGet(size, 0, "Int")
+            if (w <= 0)
+                continue
+            yb := y + lineH - Ceil(penW / 2)              ; bottom of the text line, kept inside it
+            n := Floor(w / stepX) + 1
+            pts := Buffer(n * 8, 0)
+            Loop n {
+                NumPut("Int", x + (A_Index - 1) * stepX, pts, (A_Index - 1) * 8)
+                NumPut("Int", (A_Index & 1) ? yb : yb - amp, pts, (A_Index - 1) * 8 + 4)
+            }
+            DllCall("Polyline", "Ptr", hdc, "Ptr", pts, "Int", n)
+        }
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", oldPen)
+        DllCall("DeleteObject", "Ptr", pen)
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", oldFont)
+        DllCall("ReleaseDC", "Ptr", hwnd, "Ptr", hdc)
     }
 
     ; WM_RBUTTONUP is posted, so OnMessage sees it before the Edit turns it into its
@@ -4089,6 +4523,7 @@ class SpellMark {
 
     static AddWord(word, *) {
         ComCall(6, this.checker, "WStr", word) ; Add: Windows' user dictionary, shared system-wide
+        this.errText := ""                     ; so the squiggles get re-checked
         this.Refresh()
     }
 }
@@ -5579,7 +6014,7 @@ class HelpSystem {
         
         this.helpTexts["AppendButton"] := "Adds the current hotstring to your library file and makes it immediately active--without restarting the script.`n`nThe new hotstring is registered live via AHK's Hotstring() function, so it works right away. The next time AutoCorrect2 restarts, it will load normally from the library file.`n`nNote that a validation is also done when clicking Append, though the Validation Report is only shown if there is a problem. If there is a problem, the user is given the option to append anyway.`n`nShift+Click:`nCopies to clipboard instead.`n`nCtrl+Click:`nAppends and registers live, but keeps the form open--useful for adding multiple entries in succession without closing HH.`n`nAlt+Click:`nSends hotstring to Suggester Tool.`n`nPressing Enter will also append the new hotstring (live, no restart), but not when the replacement box is focused.  In that case, pressing Enter just types a new line."
         
-        this.helpTexts["CheckButton"] := "Validates the hotstring without adding it to your library.`n`nThere is a `'Look up`' button in the Validation report.  Select the hotstring from the report and click button to go to string in library in default editor using Ctrl+F.  If line number is selected, Ctrl+G will be used to goto line number.`n`nDuring validation, several things are checked for, but mostly the trigger is compared to existing library items, checking for conflicts.  Please see User Manual for further discussion.`n`nNote that a validation is also done when clicking Append, though the Validation Report is only shown if there is a problem."
+        this.helpTexts["CheckButton"] := "Validates the hotstring without adding it to your library.`n`nThere is a `'Look up`' button in the Validation report.  Select the hotstring from the report and click button to go to string in library in default editor using Ctrl+F.  If line number is selected, Ctrl+G will be used to goto line number.`n`nDuring validation, several things are checked for, but mostly the trigger is compared to existing library items, checking for conflicts.  The report says which item would stop working and why (it uses the same conflict logic as the Conflicting String Locator tool).  Please see User Manual for further discussion.`n`nIf the new item is only blocked because a shorter item with the same right-most letters is above it (e.g. new :B0X*?:ngiht:: and existing :B0X*?:iht::), an [Append to No-Sort Section] button is offered.  It puts the new item above the shorter one, in the no-sort section, and restarts AutoCorrect2.`n`nIf the new item is the SHORTER one (e.g. new :?:amil:: with existing :?:eamil::), it works at the bottom of the library, but sorting it into the Main List could put it above the longer item and block that one.  The report warns about this, and an [Append + Move Longer to No-Sort] button moves the longer item into the no-sort section, then appends the new item as usual.`n`nNote that a validation is also done when clicking Append, though the Validation Report is only shown if there is a problem."
         
         this.helpTexts["ExamButton"] := "Opens the Exam Pane to analyze the trigger and replacement which is useful for creating multi-match autocorrect entries.`n`nRight-click to access the Secret Control Panel.`n`nIf pane is open, button text will change to `"Done`".`n`nIf the replacement edit box is in big mode, it will be put into small mode before the pane is opened."
         

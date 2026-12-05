@@ -3,7 +3,7 @@
 ;                    a.k.a. DEAD STRING FINDER
 ; Author: kunkel321
 ; Tool used: Claude AI
-; Updated: 11-27-2026
+; Updated: 12-04-2026
 ;===============================================================================
 ; Part of the AutoCorrect2 Suite of Tools.  Get new versions from
 ; github.com/kunkel321/autocorrect2
@@ -14,11 +14,22 @@
 ; look over each finding, set its action (Delete / Move to no-sort / No action),
 ; tick the rows you approve, then press "Apply checked".  Each changed library is
 ; backed up to ..\Debug\Backups before it is rewritten.
+;
+; 12-04-2026: The conflict logic now lives in ..\Includes\HotstringConflicts.ahk,
+; shared with HotstringHelper's Check button.  Changes that came with it:
+;   - Same trigger with :*: and :?: is only tolerated when one is *-only and the
+;     other ?-only.  A :*?: item next to a :*: item with the same trigger was wrongly
+;     skipped before.
+;   - Option order doesn't matter for duplicates (:*?: = :?*:), and *0 / ?0 count as off.
+;   - #Hotstring Z state is followed through AutoCorrect2.ahk's #Include order, so
+;     PersonalHotstrings (included before AutoCorrectSystem) gets the right state.
+;   - f("...", 0, 1) items (extra parameters) can now be checked for Redundant.
 ;===============================================================================
 
 #SingleInstance
 #Requires AutoHotkey v2+
 #Include "..\Includes\DpiKeepSize.ahk"   ; keeps its windows their size across monitors with different scales
+#Include "..\Includes\HotstringConflicts.ahk"   ; the shared conflict engine (HsConflict)
 
 ^Esc::ExitApp ; Emergency kill switch
 
@@ -32,7 +43,8 @@ Title := "Conflicting String Locator"
 IniSec := "ConflictingStringLocator"
 ; Command for opening a library at a line.  {file} and {line} get filled in.
 EditorCmd := IniRead(settingsFile, IniSec, "EditorCmd", 'code -g "{file}:{line}"')
-SystemFile := "..\Core\AutoCorrectSystem.ahk"   ; read only to learn the #Hotstring Z state before the libraries
+MainFile := "..\Core\AutoCorrect2.ahk"           ; read only to follow its #Include order for #Hotstring Z
+SystemFile := "..\Includes\AutoCorrectSystem.ahk"   ; included by AutoCorrect2.ahk; its #Hotstring lines count too
 BackupDir := "..\Debug\Backups"
 
 ; Libraries in the order AutoCorrect2 #Includes them
@@ -47,8 +59,6 @@ Libraries[2].name := acFileName
 Items := [], Findings := [], LibInfo := Map()
 NeedRescan := false, RevGui := 0, ScanSummary := "", Populating := false
 Separator := "`n---------------------------------------`n"
-hsRegex := "i):(?P<Opts>[^:]+)*:(?P<Trig>[^:]+)"
-EndChars := "-()[]{}':;`"/\,.?!`n`s`t"   ; AHK's default hotstring end characters
 
 KindName := Map("Dup", "Duplicate", "Order", "Wrong order", "Dead", "Never fires", "Redundant", "Redundant")
 ActionName := Map("Delete", "Delete", "Move", "Move to no-sort", "None", "-")
@@ -63,14 +73,7 @@ return
 ; SMALL HELPERS
 ;===============================================================================
 
-; A hotstring is case-sensitive if its options contain "C" (but not "C0" or "C1",
-; which are both case-INsensitive).  A pair is only compared case-sensitively when
-; BOTH items have C.  If only one has C, the non-C item still matches every casing,
-; so the pair remains a genuine conflict and is compared case-insensitively.
-IsCaseSensitive(opts) => RegExMatch(opts, "i)C(?![01])") ? true : false
-TrigEq(a, b, cs) => cs ? (a == b) : (a = b)
-IsEndChar(ch) => (ch != "") && InStr(EndChars, ch, true)
-Loc(item) => item.lib " " item.index
+Loc(item) => HsConflict.Loc(item)
 Dpi(n) => Round(n * A_ScreenDPI / 96)
 
 ; One report line for an item
@@ -97,193 +100,11 @@ JoinLines(arr) {
 	return out
 }
 
-; Works out what an item leaves on screen when it fires.
-; Returns false if that can't be told (for example, an X item that calls something other than f()).
-GetReplacement(opts, trig, rest, &repl) {
-	repl := ""
-	if InStr(opts, "X") {
-		if RegExMatch(rest, '^\s*f\("((?:[^"``]|``.)*)"\)', &m) {
-			repl := m[1]
-			return true
-		}
-		return false
-	}
-	r := Trim(RegExReplace(rest, "\s+;.*$"), " `t")
-	if (r != "") {
-		repl := r
-		return true
-	}
-	if RegExMatch(opts, "i)B0") {   ; protective "blocker" item: leaves the typed word as it is
-		repl := trig
-		return true
-	}
-	return false
-}
+FindMarkers(lines) => HsConflict.FindMarkers(lines)
 
 ;===============================================================================
-; READING THE LIBRARIES
+; FINDINGS
 ;===============================================================================
-
-; Tracks "#Hotstring Z" / "#Hotstring Z0".  With Z on, the recognizer is reset after
-; a hotstring fires, so a longer trigger that was being typed can't complete.
-ApplyHotstringDirective(t, zOn) {
-	if !RegExMatch(t, "i)^#Hotstring\s+(.*)$", &m)
-		return zOn
-	opts := Trim(RegExReplace(m[1], "\s+;.*$"))
-	if RegExMatch(opts, "i)^(EndChars|NoMouse)")
-		return zOn
-	if RegExMatch(opts, "i)Z(0?)", &zm)
-		return (zm[1] != "0")
-	return zOn
-}
-
-; The Z state in effect before the first library is included
-InitialZState() {
-	z := false   ; AHK's default: no reset after a hotstring fires
-	if !FileExist(SystemFile)
-		return z
-	for raw in StrSplit(FileRead(SystemFile, "UTF-8"), "`n") {
-		t := Trim(raw, " `t`r")
-		if RegExMatch(t, "i)^#Include\b") {
-			for lib in Libraries {
-				if InStr(t, lib.name)
-					return z
-			}
-			continue
-		}
-		z := ApplyHotstringDirective(t, z)
-	}
-	return z
-}
-
-; Finds the ACitemsStartAt / ACitemsEndAt / NoSortItemsEndAt marker lines.
-; insertAt is where moved items go: just below the last code line above the NoSortItemsEndAt marker.
-FindMarkers(lines) {
-	mk := {startAt: 1, endAt: lines.Length, noSortEnd: 0, insertAt: 0}
-	for n, raw in lines {
-		if !RegExMatch(raw, "i)^\s*(ACitemsStartAt|ACitemsEndAt|NoSortItemsEndAt)\s*:=\s*A_LineNumber\s*(?:([+-])\s*(\d+))?", &mm)
-			continue
-		off := (mm[2] = "") ? 0 : ((mm[2] = "-") ? -Integer(mm[3]) : Integer(mm[3]))
-		switch mm[1], false {
-			case "ACitemsStartAt":
-				mk.startAt := n + off
-			case "ACitemsEndAt":
-				mk.endAt := n + off
-			case "NoSortItemsEndAt":
-				mk.noSortEnd := n + off
-				k := n - 1
-				while (k > 0) && RegExMatch(lines[k], "^\s*(;.*)?\r?$")
-					k--
-				mk.insertAt := k + 1
-		}
-	}
-	return mk
-}
-
-ParseItem(line, n, tag, libOrder, zOn, marks) {
-	if !RegExMatch(line, hsRegex, &match)
-		return 0
-	opts := match.Opts, trig := match.Trig
-	afterTrig := match.Pos("Trig") + match.Len("Trig")
-	if (SubStr(line, afterTrig, 2) != "::")
-		return 0
-	rest := SubStr(line, afterTrig + 2)
-	hasRepl := GetReplacement(opts, trig, rest, &repl)
-	emptyAction := (Trim(RegExReplace(rest, "\s+;.*$"), " `t") = "")
-	reset := RegExMatch(opts, "i)Z(0?)", &zm) ? (zm[1] != "0") : zOn
-	item := {
-		opts: opts,
-		trig: trig,
-		cs: IsCaseSensitive(opts),
-		star: InStr(opts, "*") ? true : false,
-		q: InStr(opts, "?") ? true : false,
-		repl: repl,
-		hasRepl: hasRepl,
-		blocker: (!InStr(opts, "X") && RegExMatch(opts, "i)B0") && emptyAction) ? true : false,
-		reset: reset ? true : false,
-		line: line,
-		index: n,
-		lib: tag,
-		ord: libOrder * 1000000 + n,
-		inNoSort: (marks.noSortEnd && (n < marks.noSortEnd)) ? true : false
-	}
-	return item
-}
-
-;===============================================================================
-; PAIR ANALYSIS
-;===============================================================================
-
-; Checks whether item A (whose trigger is found inside B's trigger) stops item B from working.
-; It works out which item fires first while B's trigger is being typed:
-;   - An item with * fires on the last letter of its trigger.
-;   - An item without * fires on the end character typed after its trigger.
-;   - An item without ? only matches at the start of a word (after an end character).
-;   - When both fire on the same keystroke, the one loaded first wins.
-; If A fires first (or wins the tie), B never fires.  B is also redundant when letting A
-; fire gives the same final text:  B's replacement = (B's text before A) A's replacement (B's text after A).
-; Returns 0 when the pair is fine, otherwise [kind, message, A, B].
-AnalyzePair(A, B, cs) {
-	lenA := StrLen(A.trig), lenB := StrLen(B.trig)
-	if (lenA > lenB)
-		return 0
-	sameTrig := (lenA = lenB)
-	if sameTrig && A.blocker
-		return 0                             ; a blocker for its own word is intentional
-
-	best := 0, bestPos := 0, startAt := 1
-	while (pos := InStr(B.trig, A.trig, cs, startAt)) {
-		startAt := pos + 1
-		if !A.q && (pos > 1) && !IsEndChar(SubStr(B.trig, pos - 1, 1))
-			continue                         ; A needs a word start here
-		endPos := pos + lenA - 1
-		if A.star
-			fireAt := endPos
-		else if (endPos = lenB)
-			fireAt := lenB + 1               ; the end char typed after B's trigger
-		else if IsEndChar(SubStr(B.trig, endPos + 1, 1))
-			fireAt := endPos + 1
-		else
-			continue                         ; A would wait for an end char that never comes
-		if !best || (fireAt < best)
-			best := fireAt, bestPos := pos
-	}
-	if !best
-		return 0
-	fireB := B.star ? lenB : lenB + 1
-	if (best > fireB)
-		return 0                             ; B fires first, so A never gets in its way
-	sameKey := (best = fireB)
-	if sameKey && sameTrig && (A.ord > B.ord)
-		return 0                             ; the reverse comparison reports this pair
-
-	; Partial overlap: B still works in some situations where A doesn't match
-	midWord := !A.q && B.q
-	caseOnly := A.cs && !B.cs
-	partial := midWord || caseOnly
-	note := partial ? " (Only partly: " Loc(B) " still works " (midWord ? "in the middle of words" : "for other capitalizations") ".)" : ""
-
-	; Without a Z reset, A firing early doesn't stop B from completing later
-	if !sameKey && !A.reset {
-		if A.blocker
-			return 0                         ; the blocker changed nothing, so B still works
-		return ["Dead", Loc(A) " fires partway through " Loc(B) ", and since it has no Z reset, " Loc(B) " then fires on the changed text." note, A, B]
-	}
-
-	prefixB := SubStr(B.trig, 1, bestPos - 1)
-	suffixB := SubStr(B.trig, bestPos + lenA)
-	if !partial && A.hasRepl && B.hasRepl && (B.repl == prefixB A.repl suffixB)
-		return ["Redundant", Loc(B) " is redundant. " Loc(A) " already gives the same result, so " Loc(B) " can be deleted.", A, B]
-	if sameKey && (A.ord > B.ord)
-		return 0                             ; longer item loads first, so both work
-	if sameKey && !sameTrig {
-		fix := (A.lib != B.lib) ? " (" A.lib " loads before " B.lib ", so this needs a manual fix.)" : " Move " Loc(B) " above it (into the no-sort section)."
-		return ["Order", Loc(B) " is blocked because " Loc(A) " is above it." fix note, A, B]
-	}
-	if sameTrig
-		return ["Dead", Loc(B) " can never fire. " Loc(A) " has the same trigger and fires first." note, A, B]
-	return ["Dead", Loc(B) " can never fire. " Loc(A) " fires first while it is being typed." note, A, B]
-}
 
 CanMove(a, b) => (a.lib = "AC") && (b.lib = "AC") && LibInfo.Has("AC") && LibInfo["AC"].marks.insertAt && !b.blocker
 
@@ -307,7 +128,9 @@ RunScan() {
 	global Items, Findings, LibInfo, ScanSummary
 	Items := [], Findings := [], LibInfo := Map()
 	startTime := A_TickCount
-	zOn := InitialZState()
+	; #Hotstring Z state at the top of each library, following AutoCorrect2.ahk's #Include order
+	zStarts := HsConflict.ZStartStates(MainFile, Libraries, Map("AutoCorrectSystem.ahk", SystemFile))
+	zOn := false
 	scannedTags := ""
 
 	; ----- Read every library in include order (unchecked ones still count for #Hotstring Z) -----
@@ -317,6 +140,8 @@ RunScan() {
 		if !FileExist(lib.path)
 			continue
 		lines := StrSplit(FileRead(lib.path, "UTF-8"), "`n")
+		if zStarts.Has(lib.tag)
+			zOn := zStarts[lib.tag]   ; otherwise carry on from the previous library
 		marks := (lib.tag = "AC") ? FindMarkers(lines) : {startAt: 1, endAt: lines.Length, noSortEnd: 0, insertAt: 0}
 		LibInfo[lib.tag] := {path: lib.path, name: lib.name, marks: marks}
 		scanThis := lib.cb.Value
@@ -327,12 +152,12 @@ RunScan() {
 			line := RTrim(raw, "`r")
 			t := LTrim(line, " `t")
 			if (SubStr(t, 1, 1) = "#") {
-				zOn := ApplyHotstringDirective(t, zOn)
+				zOn := HsConflict.ApplyHotstringDirective(t, zOn)
 				continue
 			}
 			if !scanThis || (n < marks.startAt) || (n > marks.endAt) || (SubStr(t, 1, 1) != ":")
 				continue
-			item := ParseItem(line, n, lib.tag, libOrder, zOn, marks)
+			item := HsConflict.ParseItem(line, n, lib.tag, libOrder, zOn, marks)
 			if IsObject(item)
 				Items.Push(item)
 		}
@@ -355,30 +180,12 @@ RunScan() {
 		loop itemCount - oIdx {
 			iData := Items[oIdx + A_Index]
 
-			; Compare case-sensitively only when both hotstrings use the C option
-			cs := oData.cs && iData.cs
-			sameTrig := TrigEq(oData.trig, iData.trig, cs)
-
-			; Check 1: Exact duplicates
-			if sameTrig && (oData.opts = iData.opts) {
-				AddFinding("Dup", oData, iData, Loc(iData) " has the same trigger and options as " Loc(oData) ".")
+			; Quick skip: neither trigger contains the other (true for almost every pair)
+			if !InStr(iData.trig, oData.trig) && !InStr(oData.trig, iData.trig)
 				continue
-			}
-			; Check 2: Same trigger with word-beginning + word-ending (these can coexist)
-			if sameTrig && ((iData.star && oData.q) || (iData.q && oData.star))
-				continue
-
-			; Check 3: One trigger inside the other -- which one fires first, and is the longer one needed?
-			if (StrLen(oData.trig) <= StrLen(iData.trig)) && InStr(iData.trig, oData.trig, cs)
-				r := AnalyzePair(oData, iData, cs)
-			else if InStr(oData.trig, iData.trig, cs)
-				r := AnalyzePair(iData, oData, cs)
-			else
-				continue
-			if !IsObject(r) && sameTrig
-				r := AnalyzePair(iData, oData, cs)
+			r := HsConflict.Compare(oData, iData)
 			if IsObject(r)
-				AddFinding(r[1], r[3], r[4], r[2])
+				AddFinding(r.kind, r.a, r.b, r.msg)
 		}
 	}
 	OptProgress.Value := 100

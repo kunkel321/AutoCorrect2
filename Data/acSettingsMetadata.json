@@ -404,7 +404,14 @@
   },
   "HotstringHelper.SpellCheckReplacement": {
     "label": "Spell Check the Replacement Box",
-    "help": "Uses the Windows spell checker (offline, the same dictionary as Windows' red underlines) on the Replacement box.  Misspelled text turns red; right-click a misspelled word for Windows' suggestions, or to add it to the dictionary.  Right-clicking anywhere else shows the normal Cut/Copy/Paste menu.",
+    "help": "Uses the Windows spell checker (offline, the same dictionary as Windows' red underlines) on the Replacement box.  Misspelled words are marked in red (see Spell Check Squiggles for how); right-click a misspelled word for Windows' suggestions, or to add it to the dictionary.  Right-clicking anywhere else shows the normal Cut/Copy/Paste menu.",
+    "type": "boolean",
+    "default": "1",
+    "restart": "..\\Core\\AutoCorrect2.exe"
+  },
+  "HotstringHelper.SpellCheckSquiggles": {
+    "label": "Spell Check Squiggles",
+    "help": "How the Replacement box shows misspellings (when Spell Check the Replacement Box is on).  On: a red squiggly line under just the misspelled words, like in Word.  Off: the whole box's text turns red while it holds a misspelling (the original way).  Either way, right-click a misspelled word for suggestions.",
     "type": "boolean",
     "default": "1",
     "restart": "..\\Core\\AutoCorrect2.exe"
