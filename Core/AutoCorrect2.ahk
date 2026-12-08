@@ -4976,6 +4976,7 @@ class Utils {
             else if !((WinActive("Hotstring Suggester - Results")
                 ||WinActive("MCLogger — Manual Correction Report")
                 ||WinActive("Filtered Items — MCLogger Debug Log")
+                ||WinActive("Hotstring Library Statistics")
                 ||WinActive("AC Analysis Report")) && clipContent != "" && RegExMatch(clipContent, hsRegex)) {
                 ; If Suggester/MCL not active or clipboard doesn't contain a hotstring, 
                 ; clear clipboard and copy selected text

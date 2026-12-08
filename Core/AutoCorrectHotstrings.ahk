@@ -21,10 +21,7 @@ ACitemsStartAt := A_LineNumber  ; hh2 validity checks will skip lines until it g
 :B0*:hadn':: ; Here for :?:adn::and, which corrects 339 words. 
 :B0*:horror:: ; Here for :*?:orror::error, which corrects 56 words.
 :B0*:showtime:: ; Here for :*?:showt::short ; Which corrects 79 words.
-:B0:Savitr:: ; (Important Hindu god) Here for :?:itr::it, which corrects 366 words.
-:B0:Unisys:: ; Here for :?C:sys::sies, which corrects 113 words
-:B0:Vaisyas:: ; (A member of the mercantile and professional Hindu caste.) Here for :?:syas::says, which corrects 12 words.
-:B0:Wheatley:: ; (a fictional artificial intelligence from the Portal franchise) Here for :?:atley::ately, which corrects 162 words.
+:B0*:verandaed:: ; Here for :*C?:daed::dead, which corrects 63 words.
 :B0:arraign:: ; Here for :?:ign::ing, which corrects 11384 words. (This is from the 2007 AutoCorrect script.)
 :B0:bialy:: ; (Flat crusty-bottomed onion roll) Here for :?:ialy::ially, which corrects 244 words.
 :B0:callsign:: ; Here for :?:ign::ing, which corrects 11384 words.
@@ -44,17 +41,25 @@ ACitemsStartAt := A_LineNumber  ; hh2 validity checks will skip lines until it g
 :B0:gravitino:: ; Here for :?:itino::ition, which corrects 133 words.
 :B0:indign:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0:kc:: ; (thousand per second) Here for :?:kc::ck, which corrects 610 words.
+:B0:Konig:: ; Here for :?:ign::ing, which corrects 11384 words.
+:B0:König:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0:linksys:: ; Here for :?C:sys::sies, which corrects 113 words
 :B0:miliary:: ; Here for :?:miliary::military, which corrects 4 words.
 :B0:minyanim:: ; (The quorum required by Jewish law to be present for public worship) Here for :?:anim::anism, which corrects 123 words.
 :B0:paraed:: ; Here for :?:raed::read ; Web Freq 543.13 | Fixes 47 words
 :B0:pfennig:: ; (100 pfennigs formerly equaled 1 Deutsche Mark in Germany) Here for :?:nig::ing, which corrects 11414 words.
+:B0:reconsign:: ;  ; Here for :?:ign::ing, which corrects 11384 words.
 :B0:reign:: ; Here for :?:ign::ing, which corrects 11384 words.
+:B0:Savitr:: ; (Important Hindu god) Here for :?:itr::it, which corrects 366 words.
 :B0:scaly:: ; Here for :?:caly::cally ; which corrects 1596 words.
 :B0:sice:: ; (The number six at dice) Here for :?:sice::sive, which corrects 166 words.
 :B0:sign:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0:to and fro:: ; To protect ::fro::for 
+:B0:undersign::  ; Here for :?:ign::ing, which corrects 11384 words.
+:B0:Unisys:: ; Here for :?C:sys::sies, which corrects 113 words
+:B0:Vaisyas:: ; (A member of the mercantile and professional Hindu caste.) Here for :?:syas::says, which corrects 12 words.
 :B0:verisign:: ; Here for :?:ign::ing, which corrects 11384 words.
+:B0:Wheatley:: ; (a fictional artificial intelligence from the Portal franchise) Here for :?:atley::ately, which corrects 162 words.
 :B0?:align:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0?:assign:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0?:benign:: ; Here for :?:ign::ing, which corrects 11384 words.
@@ -432,7 +437,6 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*:at the reigns::f("at the reins") ; Fixes 1 word
 :B0X*:at then end::f("at the end") ; Fixes 1 word
 :B0X*:at-rist::f("at-risk ") ; Fixes 1 word
-:B0X*:atheistical::f("atheistic") ; Web Freq 0.16 | Fixes 5 words
 :B0X*:athenean::f("Athenian") ; Web Freq 0.57 | Fixes 2 words
 :B0X*:atleast::f("at least") ; Fixes 1 word
 :B0X*:atn::f("ant") ; Web Freq 306.40 | Fixes 1319 words
@@ -3234,7 +3238,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:curcuit::f("circuit") ; Web Freq 35.16 | Fixes 17 words
 :B0X*?:currett::f("current") ; Web Freq 318.34 | Fixes 36 words
 :B0X*?:cusotm::f("custom") ; Web Freq 395.36 | Fixes 54 words
-:B0X*?:cutr::f("ctur") ; Web Freq 765.12 | Fixes 218 words, but misspells executrix (a woman executor)
+:B0X*?:cutr::f("ctur") ; Web Freq 765.12 | Fixes 218 words, but misspells executrix (a woman executor), prosecutrix (a woman prosecutor)
 :B0X*?:cutsom::f("custom") ; Web Freq 395.36 | Fixes 54 words
 :B0X*?:cuture::f("culture") ; Web Freq 147.93 | Fixes 59 words
 :B0X*?:cyclind::f("cylind") ; Web Freq 11.46 | Fixes 12 words
@@ -3386,7 +3390,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:eatile::f("etaile") ; Web Freq 72.50 | Fixes 12 words
 :B0X*?:eatili::f("etaili") ; Web Freq 8.55 | Fixes 5 words
 :B0X*?:eatils::f("etails") ; Web Freq 281.61 | Fixes 12 words
-:B0X*?:ecco::f("eco") ; Web Freq 1428.15 | Fixes 1293 words, but misspells Prosecco (Italian wine), recco (abbrev. for Reconnaissance)
+:B0X*?:ecco::f("eco") ; Web Freq 1428.15 | Fixes 1293 words, but misspells Prosecco (Italian wine), recco (abbrev. for Reconnaissance), seccos (a painting technique)
 :B0X*?:eccu::f("ecu") ; Web Freq 601.36 | Fixes 462 words
 :B0X*?:eceed::f("ecede") ; Web Freq 14.52 | Fixes 38 words
 :B0X*?:eceoa::f("ecoa") ; Web Freq 0.48 | Fixes 22 words
@@ -4126,7 +4130,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:nalbe::f("nable") ; Web Freq 166.27 | Fixes 272 words
 :B0X*?:nallt::f("nalt") ; Web Freq 21.77 | Fixes 23 words
 :B0X*?:narri::f("narra") ; Web Freq 12.59 | Fixes 27 words
-:B0X*?:naton::f("nation") ; Web Freq 1364.86 | Fixes 528 words, but misspells Akhenaton (Early ruler of Egypt who regected old gods and replaced with sun worship, died 1358 BC), unatoned (not having received religious atonement)
+:B0X*?:naton::f("nation") ; Web Freq 1364.86 | Fixes 528 words, but misspells Akhenaton and Ikhanaton (Early ruler of Egypt who regected old gods and replaced with sun worship, died 1358 BC), unatoned (not having received religious atonement)
 :B0X*?:nchei::f("nchie") ; Web Freq 0.58 | Fixes 32 words
 :B0X*?:nconsic::f("nconsc") ; Web Freq 3.14 | Fixes 18 words
 :B0X*?:ncontit::f("nconstit") ; Web Freq 1.68 | Fixes 5 words
@@ -5695,7 +5699,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?C:ythga::f("ytha") ; Web Freq 0.94 | Fixes 5 words
 :B0X*?C:ytlak::f("ytalk") ; Web Freq 0.03 | Fixes 3 words
 :B0X*?C:ytou::f("you") ; Web Freq 5508.06 | Fixes 79 words
-:B0X*?C:ytri::f("tri") ; Web Freq 1842.05 | Fixes 3282 words, but misspells Chytridiales and Synchytrium (Simple parasitic fungi including pond scum parasites)
+:B0X*?C:ytri::f("tri") ; Web Freq 1842.05 | Fixes 3282 words, but misspells Chytridiales and Synchytrium (Simple parasitic fungi including pond scum parasites), Hytrin (drug name)
 :B0X*?C:yui::f("yi") ; Web Freq 531.72 | Fixes 1072 words
 :B0X*?C:yuo::f("you") ; Web Freq 5508.06 | Fixes 79 words
 :B0X*?C:zao::f("zoa") ; Web Freq 2.45 | Fixes 94 words
@@ -7184,7 +7188,6 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0XC*?:msttr::f("mstr") ; Web Freq 8.92 | Fixes 11 words 
 :B0XC*?:nosttr::f("nostr") ; Web Freq 1.55 | Fixes 11 words
 :B0XC*?:nsttr::f("nstr") ; Web Freq 436.43 | Fixes 309 words 
-:B0XC*?:osttre::f("ostre") ; Web Freq 0.15 | Fixes 11 words
 :B0XC*?:psttr::f("pstr") ; Web Freq 4.70 | Fixes 12 words 
 :B0XC*?:rosttr::f("rostr") ; Web Freq 1.49 | Fixes 29 words
 :B0XC*?:rsttr::f("rstr") ; Web Freq 2.74 | Fixes 104 words 
@@ -7269,6 +7272,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0XC:ture::f("true") ; Web Freq 96.27 | Fixes 1 word 
 :B0XC:wou::f("you") ; Web Freq 2996.18 | Fixes 1 word
 
+; MARK: End Main List
 ; ============== End of main list ====================
 ; Experimental: Turn off option (Z).  Turning it off allows a single char press 
 ; to simultaneously match the end of one trigger and the beginning of another. 
@@ -7450,3 +7454,5 @@ ACitemsEndAt := A_LineNumber - 3 ; hh2 validity checks will skip lines after her
 ;-------------------------------------------------------------------------------
 
 
+
+:B0X*:notewro::f("notewor") ; Web Freq 1.81 | Fixes 6 words 

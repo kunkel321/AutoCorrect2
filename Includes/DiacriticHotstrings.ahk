@@ -5,10 +5,10 @@
 ; Must be used with AutoCorrect2's f() function.  
 ; This file must be formatted as UTF-8 with BOM.  If you see little rectangles instead 
 ; of the accented letters, it's already too late.  Delete the file and redownload it. 
-; Version date: 11-14-2026  
+; Version date: 12-08-2026  
 ;------------------------------------------------------------------------------
 
-:B0X*C:uber::f("über") ; Fixes 1 word
+:B0X*C:uber::f("über") ; Fixes 1 word, but misspells uberty (rare: fruitfulness, abundance)
 :B0X:cafe::f("café") ; Fixes 1 word
 :B0X:cafes::f("cafés") ; Fixes 1 word
 :B0X:Bjorn::f("Bjørn") ; An old norse name.  Means "Bear."
@@ -19,7 +19,7 @@
 :B0X:aesop::f("Æsop") ; noun Greek author of fables (circa 620-560 BC)
 :B0X:ancien regime::f("Ancien Régime") ; noun a political and social system that no longer governs (especially the system that existed in France before the French Revolution)
 :B0X:angstrom::f("Ångström") ; noun a metric unit of length equal to one ten billionth of a meter (or 0.0001 micron); used to specify wavelengths of electromagnetic radiation
-:B0X:anime::f("animé") ; noun any of various resins or oleoresins; a hard copal derived from an African tree
+; :B0X:anime::f("animé") ; commented-out: "anime" (Japanese animation) is far more common than animé (a resin). Was: noun any of various resins or oleoresins; a hard copal derived from an African tree
 :B0X:ao dai::f("ào dái")  ; noun the traditional dress of Vietnamese women consisting of a tunic with long sleeves and panels front and back; the tunic is worn over trousers
 :B0X:apertif::f("apértif") ; noun an alcoholic drink that is taken as an appetizer before a meal
 :B0X:applique::f("appliqué") ; noun a decorative design made of one material sewn over another; verb sew on as a decoration
@@ -58,12 +58,12 @@
 :B0X:creme de menthe::f("crème de menthe") ; noun sweet green or white mint-flavored liqueur
 :B0X:crepe::f("crêpe") ; noun a soft thin light fabric with a crinkled surface; paper with a crinkled texture; usually colored and used for decorations; small very thin pancake; verb cover or drape with crape
 :B0X:creusa::f("Creüsa") ; In Greek mythology, Creusa was the daughter of Priam and Hecuba.
-:B0X:crouton::f("croûton") ; noun a small piece of toasted or fried bread; served in soup or salads
+; :B0X:crouton::f("croûton") ; commented-out: plain "crouton" is standard English. Was: noun a small piece of toasted or fried bread; served in soup or salads
 :B0X:crudites::f("crudités") ; noun raw vegetables cut into bite-sized strips and served with a dip
 :B0X:curacao::f("curaçao") ; noun flavored with sour orange peel; a popular island resort in the Netherlands Antilles
-:B0X:dais::f("daïs") ; noun a platform raised above the surrounding level to give prominence to the person on it
+; :B0X:dais::f("daïs") ; commented-out: plain "dais" is standard English. Was: noun a platform raised above the surrounding level to give prominence to the person on it
 :B0X:debacle::f("débâcle") ; noun a sudden and violent collapse; flooding caused by a tumultuous breakup of ice in a river during the spring or summer; a sound defeat
-:B0X:debutante::f("débutant") ; noun a sudden and violent collapse; flooding caused by a tumultuous breakup of ice in a river during the spring or summer; a sound defeat
+:B0X:debutante::f("débutante") ; noun a young woman making her debut into society
 :B0X:declasse::f("déclassé") ; Fallen or lowered in class, rank, or social position; lacking high station or birth; of inferior status
 :B0X:decolletage::f("décolletage") ; noun a low-cut neckline on a woman's dress
 :B0X:decor::f("décor") ; noun decoration consisting of the layout and furnishings of a livable interior
@@ -91,14 +91,13 @@
 :B0X:epee::f("épée") ; noun a fencing sword similar to a foil but with a heavier blade
 :B0X:etouffee::f("étouffée") ; A Cajun shellfish dish.
 :B0X:facade::f("façade") ; noun the face or front of a building; a showy misrepresentation intended to conceal something unpleasant
-:B0X:faience::f("faïence") ; noun an elaborate party (often outdoors); an organized series of acts and performances (usually in one place); verb have a celebration
+:B0X:faience::f("faïence") ; noun glazed earthenware decorated with opaque colors
 :B0X:fete::f("fête") ; noun an elaborate party (often outdoors); an organized series of acts and performances (usually in one place); verb have a celebration
 :B0X:fiance::f("fiancé") ; noun a man who is engaged to be married. fiancee ; noun a woman who is engaged to be married
 :B0X:filmjolk::f("filmjölk") ; Nordic milk product.
 :B0X:fin de siecle::f("fin de siècle") ; adj. relating to or characteristic of the end of a century (especially the end of the 19th century)
 :B0X:flambe::f("flambé") ; verb pour liquor over and ignite (a dish)
 :B0X:fleche::f("flèche") ; a type of church spire; a team cycling competition; an aggressive offensive fencing technique; a defensive fortification; ships of the Royal Navy
-:B0X:fuhrer::f("Führer") ; German word for leader.
 :B0X:folie a deux::f("folie à deux") ; noun the simultaneous occurrence of symptoms of a mental disorder (as delusions) in two persons who are closely related (as siblings or man and wife)
 :B0X:folies a deux::f("folies à deux")
 :B0X:fouette::f("fouetté") ; From Ballet: The working leg is extended and whipped around
@@ -173,8 +172,8 @@
 :B0X:pina colada::f("Piña Colada") ; noun a mixed drink made of pineapple juice and coconut cream and rum
 :B0X:pinata::f("piñata") ; noun plaything consisting of a container filled with toys and candy; suspended from a height for blindfolded children to break with sticks
 :B0X:pinon::f("piñon") ; noun any of several low-growing pines of western North America.
-:B0X:pique::f("piqué") ; noun tightly woven fabric with raised cords; a sudden outburst of anger; verb cause to feel resentment or indignation
-:B0X:piqued::f("piquéd") ;noun Animosity or ill-feeling, Offence taken. transitive verb To wound the pride of To arouse, stir, provoke.
+; :B0X:pique::f("piqué") ; commented-out: "pique" (resentment, to arouse) is standard English; piqué is only the fabric. Was: noun tightly woven fabric with raised cords; a sudden outburst of anger; verb cause to feel resentment or indignation
+; :B0X:piqued::f("piquéd") ; commented-out: "piquéd" is not a real spelling. Was:noun Animosity or ill-feeling, Offence taken. transitive verb To wound the pride of To arouse, stir, provoke.
 :B0X:pirana::f("piraña") ; noun small voraciously carnivorous freshwater fishes of South America that attack and destroy living animals
 :B0X:piu::f("più") ; Move.
 :B0X:plie::f("plié") ; A movement in ballet, in which the knees are bent while the body remains upright

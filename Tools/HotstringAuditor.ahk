@@ -3,7 +3,7 @@
 ; Part of the AutoCorrect2 Suite.  No dependencies beyond AutoHotkey v2.
 ; AHK port of AuditHotstringLib.py (VitaKaninen, 2026-09).
 ; ============================================================
-; Version Date: 11-27-2026
+; Version Date: 12-07-2026
 ;
 ; Simulates AutoHotkey's hotstring firing order across every correctly-spelled
 ; word in the word list and reports what actually breaks.  Reads the libraries
@@ -55,6 +55,15 @@
 ;     and probes only inputs that the rule's own options can match, so
 ;     "shadowed by" names the rule that really blocks it.
 ;   - Frequencies under 1M print as K or plain counts instead of 0.00M.
+;
+; 12-07-2026 changes:
+;   - Word list and frequency list are read as UTF-8 (were CP1252, which garbled
+;     accented entries like animé/café so they never matched).
+;   - Words are simulated in their word-list case.  "LHC" is typed as LHC, so a
+;     case-sensitive :C: rule for "hc" no longer looks like it breaks it.  A word
+;     listed in more than one case (Noel / noel) is reported once.
+;   - "Skip accent-only changes": a word whose only change is plain letters gaining
+;     accents (piqued -> piquéd, cafe -> café) is not reported in 1a/1b.
 ;   - "Also hide derivatives": a problem word is also hidden when it is typed
 ;     the same as a word the comment names, up to the keystroke where the rule
 ;     fires.  E.g. :*?:beng::being noting "benga" also hides bengal, benghazi.
@@ -132,7 +141,7 @@ gb1.GetPos(, &gy, , &gh)
 g.AddButton("xm y" (gy + gh + 6) " w70", "All").OnEvent("Click", (*) => SetAllSections(1))
 g.AddButton("x+6 w70", "None").OnEvent("Click", (*) => SetAllSections(0))
 
-gb2 := g.AddGroupBox("xm y+10 w470 h156", "Output")
+gb2 := g.AddGroupBox("xm y+10 w470 h184", "Output")
 gb2.GetPos(, &gy)
 g.AddText("xm+14 y" (gy + 28), "Rows per section:")
 edRows := g.AddEdit("x+6 yp-3 w70 Number", cfg.rows)
@@ -145,6 +154,8 @@ cbNoted := g.AddCheckbox("xm+14 y" (gy + 96) " w440" (cfg.hideNoted ? " Checked"
     "Hide problems the hotstring's own comment already mentions")
 cbDerived := g.AddCheckbox("xm+34 y" (gy + 124) " w420" (cfg.hideDerived ? " Checked" : ""),
     "Also hide derivatives (e.g. noted benga also covers bengal)")
+cbAccent := g.AddCheckbox("xm+14 y" (gy + 152) " w440" (cfg.skipAccent ? " Checked" : ""),
+    "Skip accent-only changes (piqued -> piquéd, cafe -> café)")
 cbTrunc.OnEvent("Click", (*) => (edWidth.Enabled := cbTrunc.Value, txtWidth.Enabled := cbTrunc.Value))
 cbNoted.OnEvent("Click", (*) => cbDerived.Enabled := cbNoted.Value)
 edWidth.Enabled := txtWidth.Enabled := cfg.trunc
@@ -170,7 +181,7 @@ SetAllSections(v) {
 }
 
 ReadGui() {
-    global cbs, cbLibs, edRows, cbTrunc, edWidth, cbNoted, cbDerived, SECTIONS, LIBDEFS
+    global cbs, cbLibs, edRows, cbTrunc, edWidth, cbNoted, cbDerived, cbAccent, SECTIONS, LIBDEFS
     ids := "", libs := ""
     for s in SECTIONS
         if cbs[s.id].Value
@@ -181,7 +192,7 @@ ReadGui() {
     rows := IsInteger(edRows.Value) ? Integer(edRows.Value) : 8
     width := IsInteger(edWidth.Value) ? Max(60, Integer(edWidth.Value)) : 150
     return {libs: libs, sections: ids, rows: rows, trunc: cbTrunc.Value, width: width,
-        hideNoted: cbNoted.Value, hideDerived: cbDerived.Value}
+        hideNoted: cbNoted.Value, hideDerived: cbDerived.Value, skipAccent: cbAccent.Value}
 }
 
 LoadCfg() {
@@ -193,7 +204,8 @@ LoadCfg() {
         trunc: IniInt("CutLongLines", 1),
         width: IniInt("LineWidth", 150),
         hideNoted: IniInt("HideNoted", 1),
-        hideDerived: IniInt("HideDerivatives", 1)
+        hideDerived: IniInt("HideDerivatives", 1),
+        skipAccent: IniInt("SkipAccentOnly", 1)
     }
 }
 
@@ -214,6 +226,7 @@ SaveCfg(c) {
         IniWrite(c.hideNoted ? 1 : 0, settings, sec, "HideNoted")
         IniWrite(c.hideDerived ? 1 : 0, settings, sec, "HideDerivatives")
         IniWrite(c.libs, settings, sec, "Libraries")
+        IniWrite(c.skipAccent ? 1 : 0, settings, sec, "SkipAccentOnly")
     }
 }
 
@@ -282,8 +295,8 @@ class Rule {
     __New(order, line, tag, opts, trig, replRaw, raw) {
         this.order := order, this.line := line, this.tag := tag, this.opts := opts, this.raw := raw
         this.loc := tag "-" line
-        ; C = case-sensitive (C0 and C1 are not).  The word list is lowercase, so a
-        ; C rule whose trigger has uppercase can never match it -- that's correct.
+        ; C = case-sensitive (C0 and C1 are not).  Words are simulated in the case the
+        ; word list gives them, so a C rule only fires where the exact case matches.
         this.cs   := RegExMatch(opts, "i)C(?![01])") ? 1 : 0
         this.star := RegExMatch(opts, "\*(?!0)") ? 1 : 0
         this.q    := RegExMatch(opts, "\?(?!0)") ? 1 : 0
@@ -360,20 +373,28 @@ GetWords() {
     now := FileGetTime(wlFile) "|" (FileExist(fqFile) ? FileGetTime(fqFile) : "")
     if (IsObject(cache) && now = stamp)
         return cache
-    words := [], seen := Map(), fq := Map()
-    Loop Parse FileRead(wlFile, "CP1252"), "`n", "`r" {
-        w := StrLower(Trim(A_LoopField))
-        if (w != "" && !seen.Has(w))
-            seen[w] := 1, words.Push(w)
+    ; words  = each distinct spelling AS LISTED (LHC stays LHC) -- what gets "typed"
+    ; lwords = each distinct lowercase spelling (for fragment scans)
+    ; seen   = lowercase set (is this a real word, ignoring case?)
+    words := [], lwords := [], exact := Map(), seen := Map(), fq := Map()
+    Loop Parse FileRead(wlFile, "UTF-8"), "`n", "`r" {
+        w := Trim(A_LoopField)
+        if (w = "")
+            continue
+        if !exact.Has(w)                  ; Map keys are case-sensitive
+            exact[w] := 1, words.Push(w)
+        lw := StrLower(w)
+        if !seen.Has(lw)
+            seen[lw] := 1, lwords.Push(lw)
     }
     if FileExist(fqFile) {
-        Loop Parse FileRead(fqFile, "CP1252"), "`n", "`r" {
+        Loop Parse FileRead(fqFile, "UTF-8"), "`n", "`r" {
             p := InStr(A_LoopField, ",")
             if (p && IsInteger(v := Trim(SubStr(A_LoopField, p + 1))))
                 fq[StrLower(Trim(SubStr(A_LoopField, 1, p - 1)))] := Integer(v)
         }
     }
-    cache := {words: words, set: seen, freq: fq}, stamp := now
+    cache := {words: words, lwords: lwords, set: seen, freq: fq}, stamp := now
     return cache
 }
 
@@ -523,6 +544,32 @@ SortRows(arr, keyFn) {
     return res
 }
 
+; s with accents removed (é -> e, ñ -> n).  A plain table: lowercase Latin
+; letters with accents, which is all the diacritic library produces.
+Unaccent(s) {
+    static tbl := ""
+    if !IsObject(tbl) {
+        tbl := Map()
+        for base, accented in Map("a", "àáâãäåāăą", "c", "çćĉċč", "d", "ď", "e", "èéêëēĕėęě"
+            , "g", "ĝğġģ", "h", "ĥ", "i", "ìíîïĩīĭįı", "j", "ĵ", "k", "ķ", "l", "ĺļľŀł"
+            , "n", "ñńņňŉ", "o", "òóôõöøōŏő", "r", "ŕŗř", "s", "śŝşš", "t", "ţť"
+            , "u", "ùúûüũūŭůűų", "w", "ŵ", "y", "ýÿŷ", "z", "źżž")
+            Loop Parse accented
+                tbl[A_LoopField] := base
+    }
+    out := ""
+    Loop Parse s
+        out .= tbl.Has(A_LoopField) ? tbl[A_LoopField] : A_LoopField
+    return out
+}
+
+; True if `res` is `w` with some plain letters given accents, and nothing else
+; changed (piqued -> piquéd).  Case is ignored.
+AccentOnly(w, res) {
+    lw := StrLower(w), lr := StrLower(res)
+    return (!(lr == lw) && Unaccent(lw) == lw && Unaccent(lr) == lw)
+}
+
 FmtFreq(n) => n >= 1000000 ? Format("{:.2f}M", n / 1000000) : n >= 1000 ? Format("{:.1f}K", n / 1000) : String(n)
 
 Join(arr, sep) {
@@ -562,9 +609,10 @@ class Report {
         for ln in StrSplit(s, "`n")
             this.out .= this.Fit(ln) "`n"
     }
-    Section(title, rows, fmt, hidden := 0) {
+    Section(title, rows, fmt, hidden := 0, extra := "") {
         this.out .= "=== " title ": " rows.Length
-            . (hidden ? "  (+" hidden " hidden: already noted in the rule's comment)" : "") " ===`n"
+            . (hidden ? "  (+" hidden " hidden: already noted in the rule's comment)" : "")
+            . (extra != "" ? "  (" extra ")" : "") " ===`n"
         top := this.opt.rows
         for k, e in rows {
             if (top && k > top) {
@@ -587,7 +635,7 @@ RunAudit(opt) {
         throw Error("No hotstrings found.  Check the library paths in acSettings.ini [Files].")
     Progress("Loading word list...", 3)
     wl := GetWords()
-    words := wl.words, wset := wl.set, freq := wl.freq, total := words.Length
+    words := wl.words, lwords := wl.lwords, wset := wl.set, freq := wl.freq, total := words.Length
     ix := BuildIndex(rules)
     nulls := 0, actions := 0
     for r in rules
@@ -606,12 +654,13 @@ RunAudit(opt) {
         . "  " total " reference words`n"
         . "Options: sections " opt.sections "; rows per section " (opt.rows ? opt.rows : "all")
         . (opt.trunc ? "; lines cut at " opt.width " chars" : "")
-        . (opt.hideNoted ? "; problems noted in comments hidden" (opt.hideDerived ? " (with derivatives)" : "") : "") "`n`n"
+        . (opt.hideNoted ? "; problems noted in comments hidden" (opt.hideDerived ? " (with derivatives)" : "") : "")
+        . (opt.skipAccent ? "; accent-only changes skipped" : "") "`n`n"
 
     ; ---- 1. CORRUPTIONS: a real word gets silently changed ------------------
     if (Wants(opt, "1a") || Wants(opt, "1b") || Wants(opt, "1c")) {
         Progress("1. Simulating every word...", 5)
-        corrupt := []
+        corrupt := [], seenPair := Map(), accHard := 0, accSoft := 0
         for k, w in words {
             if (Mod(k, 5000) = 0)
                 Progress("1. Simulating every word... " k " / " total, 5 + 55 * k / total)
@@ -619,9 +668,18 @@ RunAudit(opt) {
             if (!IsObject(r) || r.null || r.action)
                 continue
             res := ResultOf(w, r)
-            if (res == w || StrLower(res) = w)
+            if (res = w)
                 continue                      ; capitalisation rules are intentional
-            corrupt.Push({f: freq.Has(w) ? freq[w] : 0, w: w, out: res, r: r})
+            if (opt.skipAccent && AccentOnly(w, res)) {
+                wset.Has(StrLower(res)) ? accSoft++ : accHard++
+                continue                      ; piqued -> piquéd: fine either way
+            }
+            key := StrLower(w) "|" StrLower(res)
+            if seenPair.Has(key)
+                continue                      ; Noel / noel: report once
+            seenPair[key] := 1
+            lw := StrLower(w)
+            corrupt.Push({f: freq.Has(lw) ? freq[lw] : 0, w: w, out: res, r: r})
         }
         corrupt := SortRows(corrupt, e => e.f)
         hard := [], soft := [], hidHard := 0, hidSoft := 0
@@ -634,9 +692,9 @@ RunAudit(opt) {
             (isSoft ? soft : hard).Push(c)
         }
         if Wants(opt, "1a")
-            rep.Section("1a. REAL WORD -> NON-WORD (definite defects), combined web freq " FmtFreq(SumF(hard)), hard, CorruptRow, hidHard)
+            rep.Section("1a. REAL WORD -> NON-WORD (definite defects), combined web freq " FmtFreq(SumF(hard)), hard, CorruptRow, hidHard, accHard ? "+" accHard " accent-only skipped" : "")
         if Wants(opt, "1b")
-            rep.Section("1b. REAL WORD -> OTHER REAL WORD (review; many are intentional), combined web freq " FmtFreq(SumF(soft)), soft, CorruptRow, hidSoft)
+            rep.Section("1b. REAL WORD -> OTHER REAL WORD (review; many are intentional), combined web freq " FmtFreq(SumF(soft)), soft, CorruptRow, hidSoft, accSoft ? "+" accSoft " accent-only skipped" : "")
 
         ; ---- 1c. worst OFFENDING RULES (the actionable view) ----------------
         if Wants(opt, "1c") {
@@ -753,9 +811,9 @@ RunAudit(opt) {
             else if r.q
                 suffixes[rp] := 0, smax := Max(smax, StrLen(rp))
         }
-        for k, w in words {
+        for k, w in lwords {
             if (Mod(k, 10000) = 0)
-                Progress("6. Broken replacements (scanning fragments)... " k " / " total, 80 + 18 * k / total)
+                Progress("6. Broken replacements (scanning fragments)... " k " / " lwords.Length, 80 + 18 * k / lwords.Length)
             L := StrLen(w)
             Loop L {
                 i := A_Index
