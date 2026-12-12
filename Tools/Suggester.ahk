@@ -673,7 +673,8 @@ class HotstringSuggester {
                                             hsInfo.isEnding ? "Word-Ending" : "Regular"))
 
         ; Checkboxes appear at the left of column 1.  Right-click a Fixes or MisSp
-        ; cell to see the matching words.
+        ; cell to see the matching words.  Right-click any other column for
+        ; Check Selected / Uncheck Selected / Check All / Uncheck All.
         columnHeaders := ["Suggestion", "Beg", "End", "Fixes", "Web Freq", "MisSp", "Conf"]
         listViewOpts := "w" totalWidth " r20 Grid Checked"
         if (this.Config.ListColor != "")
@@ -710,6 +711,9 @@ class HotstringSuggester {
         listView.ModifyCol(5, "Float")    ; Web Freq
         listView.ModifyCol(6, "Integer")  ; MisSp
         listView.ModifyCol(7, "Integer")  ; Conf ("dup" sorts as 0)
+
+        ; Default sort: Web Freq, largest at the top (header shows the sort arrow too)
+        listView.ModifyCol(5, "SortDesc")
 
         ; Selected suggestion
         this.SuggestGui.Add("Text", "xm y+10 w85", "Selected:")
@@ -750,7 +754,7 @@ class HotstringSuggester {
         ; Select the first item by default
         if (this.Suggestions.Length > 0) {
             listView.Modify(1, "Select Focus")
-            selectedHs.Value := this.Suggestions[1].hotstring
+            selectedHs.Value := listView.GetText(1, 1)   ; row 1 after sorting, not Suggestions[1]
         }
     }
 
@@ -1128,7 +1132,11 @@ class HotstringSuggester {
 
     static _ContextMenuHandler(lv) {
         col := this._HitTestSubItem(lv, &row)
-        if (row < 1 || (col != 4 && col != 6 && col != 7))   ; 4 = Fixes, 6 = MisSp, 7 = Conf
+        if (col != 4 && col != 6 && col != 7) {   ; 4 = Fixes, 6 = MisSp, 7 = Conf
+            this._ShowCheckMenu(lv)              ; any other column: check/uncheck menu
+            return
+        }
+        if (row < 1)
             return
         hs := lv.GetText(row, 1)
         if !this.SuggestionByHs.Has(hs)
@@ -1143,6 +1151,39 @@ class HotstringSuggester {
             this._ShowWordListTip("Fixes for '" s.replacement "'", this._Matches(s.replacement, mode))
         else
             this._ShowWordListTip("Real words matching trigger '" s.trigger "'", this._Matches(s.trigger, mode))
+    }
+
+    ; Right-click menu for checking rows (e.g. after Shift+Click selecting a range)
+    static _ShowCheckMenu(lv) {
+        nSel := lv.GetCount("Selected")
+        m := Menu()
+        m.Add("&Check Selected (" nSel ")", (*) => this._SetChecks(lv, true, true))
+        m.Add("&Uncheck Selected (" nSel ")", (*) => this._SetChecks(lv, false, true))
+        if !nSel {
+            m.Disable("1&")
+            m.Disable("2&")
+        }
+        m.Add()
+        m.Add("Check &All", (*) => this._SetChecks(lv, true, false))
+        m.Add("U&ncheck All", (*) => this._SetChecks(lv, false, false))
+        m.Show()
+    }
+
+    ; Check or uncheck the selected rows (selectedOnly) or every row
+    static _SetChecks(lv, check, selectedOnly) {
+        rows := []
+        if selectedOnly {
+            row := 0
+            while (row := lv.GetNext(row))
+                rows.Push(row)
+        } else
+            Loop lv.GetCount()
+                rows.Push(A_Index)
+        for row in rows {
+            lv.Modify(row, check ? "Check" : "-Check")
+            if check
+                this._ItemCheckHandler(lv, row, 1)   ; fill in Conf (skips rows already done)
+        }
     }
 
     ; Row and column (both 1-based) under the mouse in a ListView
