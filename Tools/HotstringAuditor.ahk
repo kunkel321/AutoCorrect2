@@ -3,7 +3,7 @@
 ; Part of the AutoCorrect2 Suite.  No dependencies beyond AutoHotkey v2.
 ; AHK port of AuditHotstringLib.py (VitaKaninen, 2026-09).
 ; ============================================================
-; Version Date: 12-07-2026
+; Version Date: 12-14-2026
 ;
 ; Simulates AutoHotkey's hotstring firing order across every correctly-spelled
 ; word in the word list and reports what actually breaks.  Reads the libraries
@@ -19,7 +19,9 @@
 ;     (none) fires on the END CHAR, and only if W == T
 ;   Earliest fire position wins; ties break by earliest line (include order).
 ;   A rule with an empty replacement is a NULLIFIER -- if it wins, the word is
-;   protected.  Multi-word triggers can't fire on a single word and are skipped.
+;   protected.  Multi-word triggers can't fire on a single word and are skipped,
+;   but a multi-word NULLIFIER (:B0:to and fro::) counts as protecting its last
+;   word from later rules -- see "phrase nullifier" in 1a/1b.
 ;   Known limit: a trigger that contains an end char (e.g. the ' in "hadn'") is
 ;   simulated as plain text, so such rules can be misjudged.
 ;
@@ -55,6 +57,21 @@
 ;     and probes only inputs that the rule's own options can match, so
 ;     "shadowed by" names the rule that really blocks it.
 ;   - Frequencies under 1M print as K or plain counts instead of 0.00M.
+;
+; 12-14-2026 changes:
+;   - Nullifiers that share a { return } block (the AC library's nullifier
+;     section) are now read as nullifiers.  Before, the block made them all
+;     count as actions, so the header said "0 nullifiers" and section 5 had
+;     nothing to check.
+;   - Section 5 no longer calls a nullifier dead when its trigger holds an end
+;     char (:B0*:hadn'::) -- it also checks the text before the end char, which
+;     is what ":?:adn::and" would fire on.  And { } blocks that start with code on
+;     the brace line (:*XC:;on:: in PersonalHotstrings) are read as actions.
+;   - Phrase nullifiers: :B0:to and fro:: protects "fro" from ::fro::for, so
+;     1a/1b skip that word and count it as "protected by a phrase nullifier".
+;   - "Skip flagged Americanizations": in 1b, a word is not listed when the rule's
+;     comment says it Americanizes (licence -> license, judgement -> judgment).
+;     Only 1b: if such a rule turns a word into a non-word, 1a still lists it.
 ;
 ; 12-07-2026 changes:
 ;   - Word list and frequency list are read as UTF-8 (were CP1252, which garbled
@@ -141,7 +158,7 @@ gb1.GetPos(, &gy, , &gh)
 g.AddButton("xm y" (gy + gh + 6) " w70", "All").OnEvent("Click", (*) => SetAllSections(1))
 g.AddButton("x+6 w70", "None").OnEvent("Click", (*) => SetAllSections(0))
 
-gb2 := g.AddGroupBox("xm y+10 w470 h184", "Output")
+gb2 := g.AddGroupBox("xm y+10 w470 h212", "Output")
 gb2.GetPos(, &gy)
 g.AddText("xm+14 y" (gy + 28), "Rows per section:")
 edRows := g.AddEdit("x+6 yp-3 w70 Number", cfg.rows)
@@ -156,6 +173,8 @@ cbDerived := g.AddCheckbox("xm+34 y" (gy + 124) " w420" (cfg.hideDerived ? " Che
     "Also hide derivatives (e.g. noted benga also covers bengal)")
 cbAccent := g.AddCheckbox("xm+14 y" (gy + 152) " w440" (cfg.skipAccent ? " Checked" : ""),
     "Skip accent-only changes (piqued -> piquéd, cafe -> café)")
+cbAmerican := g.AddCheckbox("xm+14 y" (gy + 180) " w440" (cfg.hideAmerican ? " Checked" : ""),
+    "Skip Americanizations the rule's comment flags (licence -> license)")
 cbTrunc.OnEvent("Click", (*) => (edWidth.Enabled := cbTrunc.Value, txtWidth.Enabled := cbTrunc.Value))
 cbNoted.OnEvent("Click", (*) => cbDerived.Enabled := cbNoted.Value)
 edWidth.Enabled := txtWidth.Enabled := cfg.trunc
@@ -181,7 +200,7 @@ SetAllSections(v) {
 }
 
 ReadGui() {
-    global cbs, cbLibs, edRows, cbTrunc, edWidth, cbNoted, cbDerived, cbAccent, SECTIONS, LIBDEFS
+    global cbs, cbLibs, edRows, cbTrunc, edWidth, cbNoted, cbDerived, cbAccent, cbAmerican, SECTIONS, LIBDEFS
     ids := "", libs := ""
     for s in SECTIONS
         if cbs[s.id].Value
@@ -192,7 +211,8 @@ ReadGui() {
     rows := IsInteger(edRows.Value) ? Integer(edRows.Value) : 8
     width := IsInteger(edWidth.Value) ? Max(60, Integer(edWidth.Value)) : 150
     return {libs: libs, sections: ids, rows: rows, trunc: cbTrunc.Value, width: width,
-        hideNoted: cbNoted.Value, hideDerived: cbDerived.Value, skipAccent: cbAccent.Value}
+        hideNoted: cbNoted.Value, hideDerived: cbDerived.Value, skipAccent: cbAccent.Value,
+        hideAmerican: cbAmerican.Value}
 }
 
 LoadCfg() {
@@ -205,7 +225,8 @@ LoadCfg() {
         width: IniInt("LineWidth", 150),
         hideNoted: IniInt("HideNoted", 1),
         hideDerived: IniInt("HideDerivatives", 1),
-        skipAccent: IniInt("SkipAccentOnly", 1)
+        skipAccent: IniInt("SkipAccentOnly", 1),
+        hideAmerican: IniInt("SkipAmericanizations", 1)
     }
 }
 
@@ -227,6 +248,7 @@ SaveCfg(c) {
         IniWrite(c.hideDerived ? 1 : 0, settings, sec, "HideDerivatives")
         IniWrite(c.libs, settings, sec, "Libraries")
         IniWrite(c.skipAccent ? 1 : 0, settings, sec, "SkipAccentOnly")
+        IniWrite(c.hideAmerican ? 1 : 0, settings, sec, "SkipAmericanizations")
     }
 }
 
@@ -327,7 +349,7 @@ LoadRules(libs) {
     for lib in libs {
         if !FileExist(lib.path)
             continue
-        inBlock := false, pending := []
+        inBlock := false, pending := [], blk := "", blkOnlyRet := true
         Loop Parse FileRead(lib.path, "UTF-8"), "`n", "`r" {
             n++
             s := Trim(A_LoopField)
@@ -343,6 +365,19 @@ LoadRules(libs) {
             }
             if (s = "" || SubStr(s, 1, 1) = ";")
                 continue
+            ; Inside a { } block that follows empty-bodied hotstrings: a block that
+            ; only says "return" keeps them nullifiers; anything else makes them actions.
+            if IsObject(blk) {
+                code := Trim(RegExReplace(s, "\s;.*$"))
+                if (SubStr(code, 1, 1) = "}") {
+                    if !blkOnlyRet
+                        for p in blk
+                            p.null := false, p.action := 1
+                    blk := ""
+                } else if !RegExMatch(code, "i)^(return)?$")
+                    blkOnlyRet := false
+                continue
+            }
             if RegExMatch(s, "^:([^:]*):((?:[^:]|:(?!:))+)::(.*)$", &m) {
                 r := Rule(n, A_Index, lib.tag, m[1], m[2], m[3], s)
                 rules.Push(r)
@@ -355,7 +390,19 @@ LoadRules(libs) {
             ; A non-hotstring line right after empty-bodied hotstrings is their body
             ; ({ } block, ( ) continuation, or a one-line action) -- so they are
             ; actions, not nullifiers.  "return" and #directives don't count.
-            if (pending.Length && SubStr(s, 1, 1) != "#" && !RegExMatch(s, "i)^return\b")) {
+            if (pending.Length && SubStr(s, 1, 1) = "{") {
+                code := Trim(RegExReplace(SubStr(s, 2), "\s;.*$"))
+                ; (Braces matter here: in v2 an "else" right after a for loop belongs
+                ;  to the loop, not to the if.)
+                if RegExMatch(code, "i)^(return)?\s*}") {    ; { return } on one line:
+                    blk := ""                             ; still nullifiers
+                } else if InStr(code, "}") {              ; one-line block that does something
+                    for p in pending
+                        p.null := false, p.action := 1
+                } else {                                  ; block continues on the next lines
+                    blk := pending, blkOnlyRet := RegExMatch(code, "i)^(return)?$") ? true : false
+                }
+            } else if (pending.Length && SubStr(s, 1, 1) != "#" && !RegExMatch(s, "i)^return\b")) {
                 for p in pending
                     p.null := false, p.action := 1
             }
@@ -570,6 +617,49 @@ AccentOnly(w, res) {
     return (!(lr == lw) && Unaccent(lw) == lw && Unaccent(lr) == lw)
 }
 
+; A trigger with an end char inside (hadn') really means: the text before it,
+; then that end char.  Returns that text ("hadn"), or "" if there's no end char
+; or it comes first (;on).  End chars are AHK's defaults.
+EndCharPrefix(trig) {
+    if !(p := RegExMatch(trig, "[-()\[\]{}':;`"/\\,.?!]"))
+        return ""
+    return p > 1 ? SubStr(trig, 1, p - 1) : ""
+}
+
+; Multi-word nullifiers, keyed by their last word (lowercase): "fro" -> [to and fro].
+PhraseNullifiers(rules) {
+    m := Map()
+    for r in rules
+        if (r.null && r.multi) {
+            last := StrLower(RegExReplace(Trim(r.otrig), ".*\s"))
+            if !m.Has(last)
+                m[last] := []
+            m[last].Push(r)
+        }
+    return m
+}
+
+; True if an earlier phrase nullifier ends in word w, so it wins over rule r
+; when w is typed as the end of that phrase.
+PhraseProtected(w, r, pn) {
+    lw := StrLower(w)
+    if !pn.Has(lw)
+        return false
+    for p in pn[lw]
+        if (p.order < r.order && (!p.cs || RegExReplace(Trim(p.otrig), ".*\s") == w))
+            return true
+    return false
+}
+
+; ["+3 accent-only skipped", ...] for each count that isn't 0.
+XtraNotes(pairs*) {
+    out := []
+    Loop pairs.Length // 2
+        if (n := pairs[A_Index * 2 - 1])
+            out.Push("+" n " " pairs[A_Index * 2])
+    return out
+}
+
 FmtFreq(n) => n >= 1000000 ? Format("{:.2f}M", n / 1000000) : n >= 1000 ? Format("{:.1f}K", n / 1000) : String(n)
 
 Join(arr, sep) {
@@ -655,12 +745,14 @@ RunAudit(opt) {
         . "Options: sections " opt.sections "; rows per section " (opt.rows ? opt.rows : "all")
         . (opt.trunc ? "; lines cut at " opt.width " chars" : "")
         . (opt.hideNoted ? "; problems noted in comments hidden" (opt.hideDerived ? " (with derivatives)" : "") : "")
-        . (opt.skipAccent ? "; accent-only changes skipped" : "") "`n`n"
+        . (opt.skipAccent ? "; accent-only changes skipped" : "")
+        . (opt.hideAmerican ? "; flagged Americanizations skipped" : "") "`n`n"
 
     ; ---- 1. CORRUPTIONS: a real word gets silently changed ------------------
     if (Wants(opt, "1a") || Wants(opt, "1b") || Wants(opt, "1c")) {
         Progress("1. Simulating every word...", 5)
-        corrupt := [], seenPair := Map(), accHard := 0, accSoft := 0
+        corrupt := [], seenPair := Map(), accHard := 0, accSoft := 0, phHard := 0, phSoft := 0
+        pn := PhraseNullifiers(rules)
         for k, w in words {
             if (Mod(k, 5000) = 0)
                 Progress("1. Simulating every word... " k " / " total, 5 + 55 * k / total)
@@ -670,6 +762,10 @@ RunAudit(opt) {
             res := ResultOf(w, r)
             if (res = w)
                 continue                      ; capitalisation rules are intentional
+            if PhraseProtected(w, r, pn) {
+                wset.Has(StrLower(res)) ? phSoft++ : phHard++
+                continue                      ; :B0:to and fro:: protects fro
+            }
             if (opt.skipAccent && AccentOnly(w, res)) {
                 wset.Has(StrLower(res)) ? accSoft++ : accHard++
                 continue                      ; piqued -> piquéd: fine either way
@@ -682,19 +778,27 @@ RunAudit(opt) {
             corrupt.Push({f: freq.Has(lw) ? freq[lw] : 0, w: w, out: res, r: r})
         }
         corrupt := SortRows(corrupt, e => e.f)
-        hard := [], soft := [], hidHard := 0, hidSoft := 0
+        hard := [], soft := [], hidHard := 0, hidSoft := 0, amSoft := 0
         for c in corrupt {
             isSoft := wset.Has(StrLower(c.out))
             if (opt.hideNoted && Covered(c.r, c.w, opt.hideDerived)) {
                 isSoft ? hidSoft++ : hidHard++
                 continue
             }
+            ; colour -> color: the rule says so, and the result is a real word
+            if (opt.hideAmerican && isSoft && RegExMatch(c.r.comment, "i)americani[sz]")) {
+                amSoft++
+                continue
+            }
             (isSoft ? soft : hard).Push(c)
         }
         if Wants(opt, "1a")
-            rep.Section("1a. REAL WORD -> NON-WORD (definite defects), combined web freq " FmtFreq(SumF(hard)), hard, CorruptRow, hidHard, accHard ? "+" accHard " accent-only skipped" : "")
+            rep.Section("1a. REAL WORD -> NON-WORD (definite defects), combined web freq " FmtFreq(SumF(hard)), hard, CorruptRow, hidHard
+                , Join(XtraNotes(accHard, "accent-only skipped", phHard, "protected by a phrase nullifier"), ", "))
         if Wants(opt, "1b")
-            rep.Section("1b. REAL WORD -> OTHER REAL WORD (review; many are intentional), combined web freq " FmtFreq(SumF(soft)), soft, CorruptRow, hidSoft, accSoft ? "+" accSoft " accent-only skipped" : "")
+            rep.Section("1b. REAL WORD -> OTHER REAL WORD (review; many are intentional), combined web freq " FmtFreq(SumF(soft)), soft, CorruptRow, hidSoft
+                , Join(XtraNotes(accSoft, "accent-only skipped", amSoft, "flagged Americanizations skipped"
+                    , phSoft, "protected by a phrase nullifier"), ", "))
 
         ; ---- 1c. worst OFFENDING RULES (the actionable view) ----------------
         if Wants(opt, "1c") {
@@ -779,7 +883,10 @@ RunAudit(opt) {
             if (!r.null || r.multi)
                 continue
             breaks := false
-            for p in ProbesFor(r) {
+            probes := ProbesFor(r)
+            if ((pre := EndCharPrefix(r.trig)) != "")
+                probes.Push(pre)                  ; hadn' -> also try "hadn" ended by '
+            for p in probes {
                 w := WinnerFor(p, ixNN)
                 if (IsObject(w) && !w.action && !(ResultOf(p, w) == p)) {
                     breaks := true

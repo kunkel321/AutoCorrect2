@@ -52,7 +52,6 @@ ACitemsStartAt := A_LineNumber  ; hh2 validity checks will skip lines until it g
 :B0*:recceing:: ; (appreviation for reconnaissance). Here for :*?:ceing::cing, which corrects 374 words.
 :B0*:scaloppini:: ; (Italian dish). Here for :*?:oppini::opini, which corrects 17 words.
 :B0*:semillon:: ; (type of grape used for wine). Here for :*?:millon::million, which corrects 16 words.
-:B0*:showtime:: ; Here for :*?:showt::short ; Which corrects 79 words.
 :B0*:swarajist:: ; (Supporter of self-government, India). Here for :*?:jist::gist, which corrects 697 words.
 :B0*:titanous:: ; (Referring to titanium). :*?:tanous::taneous, which corrects 33 words.
 :B0*:ulnad:: ; (Medical term). Here for :*?C:lnad::land, which corrects 577 words.
@@ -63,7 +62,6 @@ ACitemsStartAt := A_LineNumber  ; hh2 validity checks will skip lines until it g
 :B0:Davys:: ; Here for :?C:vys::vies, which corrects 39 words
 :B0:Erinys:: ; (an ancient Greek goddess of vengeance). Here for :?C:nys::nies, which corrects 249 words.
 :B0:Gusla:: ; (Serbian/Croatian musical instrument).  Here for :?:usla::usal, which corrects 26 words
-:B0:Hexerei:: ;  (Practice of witchcraft or sorcery in German). Here for :?:reis::ries, Which corrects 1233 words
 :B0:Koenig:: ; (A German surname) Here for :?C:nig::ing, which corrects 15383 words.
 :B0:Konig:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0:König:: ; Here for :?:ign::ing, which corrects 11384 words.
@@ -71,7 +69,6 @@ ACitemsStartAt := A_LineNumber  ; hh2 validity checks will skip lines until it g
 :B0:Milreis:: ;  (former Portuguese currency). Here for :?:reis::ries, Which corrects 1233 words
 :B0:Pepys:: ; Here for :?C:pys::pies, which corrects 161 words
 :B0:Savitr:: ; (Important Hindu god) Here for :?:itr::it, which corrects 366 words.
-:B0:Schwärmerei:: ;  (Excessive enthusiasm or obsession in German). Here for :?:reis::ries, Which corrects 1233 words
 :B0:Unisys:: ; Here for :?C:sys::sies, which corrects 113 words
 :B0:Vaisyas:: ; (A member of the mercantile and professional Hindu caste). Here for :?:syas::says, which corrects 16 words
 :B0:Wheatley:: ; (a fictional artificial intelligence from the Portal franchise) Here for :?:atley::ately, which corrects 162 words.
@@ -132,7 +129,6 @@ ACitemsStartAt := A_LineNumber  ; hh2 validity checks will skip lines until it g
 :B0?:foreign:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0?:resign:: ; Here for :?:ign::ing, which corrects 11384 words.
 :B0?:sovereign:: ; Here for :?:ign::ing, which corrects 11384 words.
-:B0C:Ganesh:: ; (Hindu god of wisdom). Here for ::ganes::games, which corrects 12 words. 
 {	
 	return  ; This makes the above hotstrings do nothing so that they override the indicated rules below.
 } ; ===== End of nullifier strings ==================
@@ -3517,7 +3513,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:eatili::f("etaili") ; Web Freq 8.55 | Fixes 5 words
 :B0X*?:eatils::f("etails") ; Web Freq 281.61 | Fixes 12 words
 :B0X*?:eballan::f("ebalan") ; Web Freq 0.32 | Fixes 4 words
-:B0X*?:ecco::f("eco") ; Web Freq 1428.15 | Fixes 1293 words, but misspells Prosecco (Italian wine), recco (abbrev. for Reconnaissance), seccos (a painting technique)
+:B0X*?:ecco::f("eco") ; Web Freq 1428.15 | Fixes 1293 words, but misspells ecco (Italian for 'here'), Prosecco (Italian wine), recco (abbrev. for Reconnaissance), seccos (a painting technique)
 :B0X*?:eccu::f("ecu") ; Web Freq 601.36 | Fixes 462 words
 :B0X*?:eceed::f("ecede") ; Web Freq 14.52 | Fixes 38 words
 :B0X*?:eceoa::f("ecoa") ; Web Freq 0.48 | Fixes 22 words
@@ -3716,7 +3712,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X*?:familes::f("families") ; Web Freq 47.52 | Fixes 5 words
 :B0X*?:familli::f("famili") ; Web Freq 70.22 | Fixes 55 words
 :B0X*?:fammi::f("fami") ; Web Freq 328.90 | Fixes 76 words
-:B0X*?:fascit::f("facet") ; Web Freq 4.69 | Fixes 18 words
+:B0X*?:fascit::f("facet") ; Web Freq 4.69 | Fixes 18 words, but misspells fascitis (Spanish term for inflamation)
 :B0X*?:fasia::f("phasia") ; Web Freq 0.32 | Fixes 12 words
 :B0X*?:fature::f("facture") ; Web Freq 115.39 | Fixes 15 words
 :B0X*?:faught::f("fought") ; Web Freq 5.54 | Fixes 8 words
@@ -6136,7 +6132,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X:four get about it::f("forget about it") ; Fixes 1 word
 :B0X:fourth coming::f("forthcoming") ; Web Freq 5.01 | Fixes 1 word
 :B0X:fourth with::f("forth with") ; Fixes 1 word
-:B0X:fro::f("for") ; Web Freq 5933.32 | Fixes 1 word
+:B0X:fro::f("for") ; Web Freq 5933.32 | Fixes 1 word, note: "to and fro" is protected above.
 :B0X:fulfil::f("fulfill") ; Web Freq 4.69 | Fixes 1 word
 :B0X:funguses::f("fungi") ; Web Freq 4.00 | Fixes 2 words
 :B0X:gae::f("game") ; Web Freq 227.11 | Fixes 1 word
@@ -6824,7 +6820,6 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?*:cliev::f("clive") ; Web Freq 2.63 | Fixes 2 words
 :B0X?*:dliev::f("dlive") ; Fixes 1 word
 :B0X?*:fliev::f("flive") ; Fixes 1 word
-:B0X?*:iliev::f("ilive") ; Fixes 2 words
 :B0X?*:kliev::f("klive") ; Fixes 1 word
 :B0X?*:lievc::f("livec") ; Web Freq 17.29 | Fixes 1 word
 :B0X?*:lievd::f("lived") ; Web Freq 18.24 | Fixes 8 words
@@ -7126,7 +7121,7 @@ NoSortItemsEndAt := A_LineNumber ; ConflictingStringLocator tool uses this.
 :B0X?:reciding::f("residing") ; Web Freq 3.98 | Fixes 2 words
 :B0X?:reday::f("ready") ; Web Freq 171.35 | Fixes 8 words
 :B0X?:regaringg::f("regarding") ; Web Freq 50.71 | Fixes 2 words 
-:B0X?:reis::f("ries") ; Web Freq 1199.27 | Fixes 1233 words
+:B0X?:reis::f("ries") ; Web Freq 1199.27 | Fixes 1233 words, but misspells Schwärmerei (Excessive enthusiasm or obsession in German)/
 :B0X?:repott::f("report") ; Web Freq 286.25 | Fixes 4 words
 :B0X?:resed::f("ressed") ; Web Freq 85.40 | Fixes 61 words
 :B0X?:resing::f("ressing") ; Web Freq 33.80 | Fixes 52 words
@@ -7660,3 +7655,6 @@ ACitemsEndAt := A_LineNumber - 3 ; hh2 validity checks will skip lines after her
 ; Anything below this point was added to the script by the user via the Win+H hotkey.
 ;-------------------------------------------------------------------------------
 
+
+:B0X*?:mition::f("mission") ; Web Freq 351.84 | Fixes 85 words, but misspells Dormition (). 
+:B0X*?:millon::f("million") ; Web Freq 143.97 | Fixes 16 words, but misspells semillon (), semillons (). 

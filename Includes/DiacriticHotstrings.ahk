@@ -5,7 +5,7 @@
 ; Must be used with AutoCorrect2's f() function.  
 ; This file must be formatted as UTF-8 with BOM.  If you see little rectangles instead 
 ; of the accented letters, it's already too late.  Delete the file and redownload it. 
-; Version date: 12-08-2026  
+; Version date: 12-14-2026  
 ;------------------------------------------------------------------------------
 
 :B0X*C:uber::f("über") ; Fixes 1 word, but misspells uberty (rare: fruitfulness, abundance)
@@ -16,7 +16,7 @@
 :B0X:Quebecois::f("Québécois") ; adj. of or relating to Quebec
 :B0X:a bas::f("à bas") ; French: Down with -- To the bottom.  A type of clothing.
 :B0X:a la::f("à la") ; In the manner of...
-:B0X:aesop::f("Æsop") ; noun Greek author of fables (circa 620-560 BC)
+; :B0X:aesop::f("Æsop") ; commented-out: plain "Aesop" is the modern spelling. Was: noun Greek author of fables (circa 620-560 BC)
 :B0X:ancien regime::f("Ancien Régime") ; noun a political and social system that no longer governs (especially the system that existed in France before the French Revolution)
 :B0X:angstrom::f("Ångström") ; noun a metric unit of length equal to one ten billionth of a meter (or 0.0001 micron); used to specify wavelengths of electromagnetic radiation
 ; :B0X:anime::f("animé") ; commented-out: "anime" (Japanese animation) is far more common than animé (a resin). Was: noun any of various resins or oleoresins; a hard copal derived from an African tree
