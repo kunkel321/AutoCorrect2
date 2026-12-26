@@ -10,9 +10,12 @@ _Stephen Kunkel (kunkel321)_
 - Then press _Win+H_
 
 # Youtube Screencasts
-The quality is not great.  Sorry. Also, at this point the videos are a bit dated.  I'll remake them one of these years...
+The production quality is not great. :- / 
 
--intro-initial setup 12-30-2025 https://www.youtube.com/watch?v=cI6NwprfvpE
+- intro-initial setup (<20 min) 12-26-2026 https://youtu.be/ReSOmazNf7s
+
+Older videos:  As I remake them, the newer versions will be above this line-----
+There have been many changes in AC2 and the related tools in 2026, so some of the info in the older screencasts is outdated.
 
 -common settings 1-4-2026 https://www.youtube.com/watch?v=kgi_5iyoDkI
 
