@@ -12,7 +12,7 @@ _Stephen Kunkel (kunkel321)_
 # Youtube Screencasts
 The production quality is not great. :- / 
 
-- intro-initial setup (<20 min) 12-26-2026 https://youtu.be/ReSOmazNf7s
+- intro-initial setup (~25 min) 12-27-2026 https://youtu.be/qrssOox-3pU
 
 Older videos:  As I remake them, the newer versions will be above this line-----
 There have been many changes in AC2 and the related tools in 2026, so some of the info in the older screencasts is outdated.
