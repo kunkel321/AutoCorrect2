@@ -7,7 +7,7 @@ This app is designed for inclusion in the AutoCorrect2 Suite at
 https://github.com/kunkel321/AutoCorrect2
 Author: kunkel321
 Tool used: Claude AI
-Version: 11-27-2026 
+Version: 12-17-2026
 
 PURPOSE:
 This tool analyzes AutoCorrect log data and generates interactive HTML charts
@@ -15,9 +15,18 @@ showing the percentage of backspaced (<<) vs kept (--) entries, grouped by:
 - Month: Shows trends across calendar months (e.g., "2025-May")
 - Week: Shows trends across ISO weeks (e.g., "25-Nov" for approximate month)
 - Weekday: Aggregates all data by day of week (Sun-Sat)
+- Time of Day: Aggregates by hour of the day (e.g., "8 AM")
+- Application: Aggregates by the app the correction happened in, busiest first;
+  apps with fewer than 5 entries are pooled into one "Other" bar
+  (Time of Day and Application need the extra tab-separated fields that the logs
+  started carrying in Nov 2026; older entries are skipped for those two charts.)
 
 KEY FEATURES:
 - Reads from the same config file as ACLogAnalyzer
+- Choice of source log in the startup dialog:
+    ACLogContinuous.txt  (never culled -- the default, best for long-term trends)
+    AutoCorrectsLog.txt  (the working log that ACLogAnalyzer culls items from)
+  Both share the same line format, so the same parser handles either one.
 - Generates standalone HTML with embedded Chart.js library
 - Opens automatically in your default browser
 - Interactive tooltips showing percentages for each bar
@@ -30,8 +39,8 @@ ARCHITECTURE:
 - HTML generation: Creates a complete, self-contained HTML file with JavaScript
 
 HOW IT WORKS:
-1. User launches script → shows selection GUI (Month/Week/Weekday)
-2. User selects grouping → ParseLogFile() reads AC log file
+1. User launches script → shows selection GUI (Month/Week/Weekday/Time/App + source log)
+2. User selects grouping and log → ParseLogFile() reads the chosen AC log file
 3. GroupBy*() methods aggregate data based on selection
 4. GenerateHtmlReport() creates an HTML file with embedded Chart.js visualization
 5. HTML is written to temp folder and opened in browser
@@ -71,7 +80,8 @@ class ACLogStatistics {
             ; IniRead() retrieves values with fallback defaults
             config := {
                 ScriptFiles: {
-                    ACLog: "..\Data\" IniRead(settingsFile, "Files", "ACLogContinuousFile", "ACLogContinuous.txt")
+                    ACLog:       "..\Data\" IniRead(settingsFile, "Files", "ACLogContinuousFile", "ACLogContinuous.txt"),
+                    ACLogCulled: "..\Data\" IniRead(settingsFile, "Files", "AutoCorrectsLogFile", "AutoCorrectsLog.txt")
                 }
             }
             
@@ -81,10 +91,14 @@ class ACLogStatistics {
 
     ; ======= STATE TRACKING VARIABLES =======
     ; These track the current analysis across method calls
-    static SelectedGrouping := "month"  ; User's choice: month, week, or weekday
+    static SelectedGrouping := "month"  ; User's choice: month, week, weekday, hour, or app
+    static OrderKeys := []             ; When non-empty, the chart's bar order (keys of GroupedData)
+    static ReportNote := ""            ; Optional note shown above the chart
+    static SelectedLog := "continuous"  ; User's choice: continuous or culled
     static LogData := []               ; Array of parsed log entries: {date, isBackspaced}
     static GroupedData := Map()        ; Aggregated data by grouping: label → {backspaced, kept}
     static StatsGui := ""              ; Reference to the GUI window
+    static LogName := ""               ; File name of the log that was charted
 
     ; ======= PUBLIC METHODS =======
 
@@ -108,8 +122,23 @@ class ACLogStatistics {
         GuiObj.Add("Radio", "Checked w200 h25", "By Month").OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.SelectedGrouping := "month")
         GuiObj.Add("Radio", "w200 h25", "By Week").OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.SelectedGrouping := "week")
         GuiObj.Add("Radio", "w200 h25", "By Weekday").OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.SelectedGrouping := "weekday")
-        
-        GuiObj.Add("Button", "w160 h35 xm+150", "Generate Report").OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.ProcessAndReport())
+        GuiObj.Add("Radio", "w200 h25", "By Time of Day").OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.SelectedGrouping := "hour")
+        GuiObj.Add("Radio", "w200 h25", "By Application").OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.SelectedGrouping := "app")
+        GuiObj.SetFont("s10 c555555")
+        GuiObj.Add("Text", "w420", "Time of day and application are only logged for entries since early Nov 2026; older entries are left out of those two charts.")
+        GuiObj.SetFont("s13 cDefault")
+
+        ; ---- Source log (separate radio group -- the "Group" option starts a new one)
+        cfg := this.Config.ScriptFiles
+        contName := this.FileNameOf(cfg.ACLog)
+        culledName := this.FileNameOf(cfg.ACLogCulled)
+        GuiObj.Add("Text", "w400 h30 y+15 cBlack", "Which log should be charted?")
+        rbCont := GuiObj.Add("Radio", "Group w420 h25" (this.SelectedLog = "continuous" ? " Checked" : ""), contName " (never culled)")
+        rbCont.OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.SelectedLog := "continuous")
+        rbCulled := GuiObj.Add("Radio", "w420 h25" (this.SelectedLog = "culled" ? " Checked" : ""), culledName " (culled by Analyzer)")
+        rbCulled.OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.SelectedLog := "culled")
+
+        GuiObj.Add("Button", "w160 h35 xm+150 y+15", "Generate Report").OnEvent("Click", (GuiCtrlObj, GuiEvent) => this.ProcessAndReport())
         GuiObj.Add("Button", "w100 h35 x+10", "Cancel").OnEvent("Click", (GuiCtrlObj, GuiEvent) => GuiObj.Destroy())
         
         GuiObj.Show("Autosize")
@@ -120,7 +149,8 @@ class ACLogStatistics {
             this.StatsGui.Destroy()
             
             ; Check if log file exists
-            logFile := this.Config.ScriptFiles.ACLog
+            cfg := this.Config.ScriptFiles
+            logFile := (this.SelectedLog = "culled") ? cfg.ACLogCulled : cfg.ACLog
             if !FileExist(logFile) {
                 MsgBox("Log file '" logFile "' not found.")
                 return
@@ -128,8 +158,11 @@ class ACLogStatistics {
             
             ; Parse the log file
             this.ParseLogFile(logFile)
+            this.LogName := this.FileNameOf(logFile)   ; shown in the report header
             
             ; Group data based on selection
+            this.OrderKeys := []
+            this.ReportNote := ""
             switch this.SelectedGrouping {
                 case "month":
                     this.GroupByMonth()
@@ -137,6 +170,27 @@ class ACLogStatistics {
                     this.GroupByWeek()
                 case "weekday":
                     this.GroupByWeekday()
+                case "hour", "app":
+                    ; only entries logged with the extra tab-separated fields can be used
+                    used := 0, firstDate := ""
+                    for entry in this.LogData {
+                        if (entry.hour >= 0) {
+                            used++
+                            if (firstDate = "")
+                                firstDate := entry.date
+                        }
+                    }
+                    if (used = 0) {
+                        MsgBox("No entries in " this.LogName " have time-of-day / application data yet.")
+                        return
+                    }
+                    skipped := this.LogData.Length - used
+                    this.ReportNote := "Based on the " used " entries logged with time and application data (since "
+                        . firstDate ")." (skipped > 0 ? "  " skipped " older entries don't have it and are not counted." : "")
+                    if (this.SelectedGrouping = "hour")
+                        this.GroupByHour()
+                    else
+                        this.GroupByApp()
             }
             
             ; Generate HTML report
@@ -215,9 +269,25 @@ class ACLogStatistics {
             
             ; Create entry object and add to array
             ; isBackspaced = true means the entry was backspaced (<< marker)
+            ; Newer entries (Nov 2026 on) carry extra TAB-separated fields:
+            ;   ...::replacement <TAB> AC:5566 <TAB> 12:56:11 <TAB> frmo -> from <TAB> [chrome.exe]
+            ; Older entries don't; hour = -1 and app = "" mark those.
+            hour := -1, app := ""
+            fields := StrSplit(line, "`t")
+            if (fields.Length >= 5) {
+                if RegExMatch(fields[3], "^\s*(\d{1,2}):\d{2}", &mt)
+                    hour := Integer(mt[1])
+                if RegExMatch(fields[fields.Length], "^\s*\[(.+)\]\s*$", &ma)
+                    app := ma[1]
+                if (hour < 0 || hour > 23 || app = "")
+                    hour := -1, app := ""
+            }
+
             entry := {
                 date: dateStr,
-                isBackspaced: (indicator = "<<")
+                isBackspaced: (indicator = "<<"),
+                hour: hour,
+                app: app
             }
             
             this.LogData.Push(entry)
@@ -316,6 +386,97 @@ class ACLogStatistics {
         }
     }
 
+    ; By hour of the day.  Bars run from the earliest to the latest hour that has
+    ; any data, with empty hours in between kept (as zero) so the axis stays even.
+    static GroupByHour() {
+        this.GroupedData := Map()
+        counts := Map()
+        lo := 24, hi := -1
+        for entry in this.LogData {
+            if (entry.hour < 0)
+                continue
+            h := entry.hour
+            if !counts.Has(h)
+                counts[h] := {backspaced: 0, kept: 0}
+            if (entry.isBackspaced)
+                counts[h].backspaced++
+            else
+                counts[h].kept++
+            lo := Min(lo, h), hi := Max(hi, h)
+        }
+        this.OrderKeys := []
+        Loop hi - lo + 1 {
+            h := lo + A_Index - 1
+            label := this.HourLabel(h)
+            this.GroupedData[label] := counts.Has(h) ? counts[h] : {backspaced: 0, kept: 0}
+            this.OrderKeys.Push(label)
+        }
+    }
+
+    static HourLabel(h) {
+        if (h = 0)
+            return "12 AM"
+        if (h < 12)
+            return h " AM"
+        if (h = 12)
+            return "12 PM"
+        return (h - 12) " PM"
+    }
+
+    ; By application (the [process.exe] at the end of the line).  Busiest app first.
+    ; Apps with fewer than MinAppEntries entries are pooled into one "Other" bar,
+    ; since a % kept from two or three entries is just noise.
+    static MinAppEntries := 5
+
+    static GroupByApp() {
+        this.GroupedData := Map()
+        counts := Map()
+        counts.CaseSense := false             ; OUTLOOK.EXE and outlook.exe are one app
+        for entry in this.LogData {
+            if (entry.app = "")
+                continue
+            name := RegExReplace(entry.app, "i)\.exe$")
+            if !counts.Has(name)
+                counts[name] := {name: name, backspaced: 0, kept: 0}
+            if (entry.isBackspaced)
+                counts[name].backspaced++
+            else
+                counts[name].kept++
+        }
+
+        ; split into "big enough" apps and the rest
+        big := [], other := {backspaced: 0, kept: 0}, otherN := 0
+        for name, c in counts {
+            if (c.backspaced + c.kept >= this.MinAppEntries)
+                big.Push(c)
+            else
+                other.backspaced += c.backspaced, other.kept += c.kept, otherN++
+        }
+
+        ; sort busiest first (simple insertion sort -- the list is short)
+        Loop Max(0, big.Length - 1) {
+            i := A_Index + 1
+            cur := big[i], curT := cur.backspaced + cur.kept
+            j := i - 1
+            while (j >= 1 && big[j].backspaced + big[j].kept < curT) {
+                big[j + 1] := big[j]
+                j--
+            }
+            big[j + 1] := cur
+        }
+
+        this.OrderKeys := []
+        for c in big {
+            this.GroupedData[c.name] := {backspaced: c.backspaced, kept: c.kept}
+            this.OrderKeys.Push(c.name)
+        }
+        if (otherN > 0) {
+            label := "Other (" otherN " app" (otherN = 1 ? "" : "s") ")"
+            this.GroupedData[label] := other
+            this.OrderKeys.Push(label)
+        }
+    }
+
     static SortGroupedData() {
         ; Skip sorting - AHK v2 arrays don't have native sort capability
         ; The data will display in the order it was entered, which is acceptable for chart visualization
@@ -398,6 +559,10 @@ class ACLogStatistics {
                 analysisType := "by Week"
             case "weekday":
                 analysisType := "by Weekday"
+            case "hour":
+                analysisType := "by Time of Day"
+            case "app":
+                analysisType := "by Application"
             default:
                 analysisType := ""
         }
@@ -429,12 +594,25 @@ class ACLogStatistics {
             backspacedData := newBackspaced
             keptData := newKept
         }
+
+        ; Hour and app groupings set an explicit bar order (a Map always
+        ; enumerates in key order, which would put "1 PM" before "8 AM").
+        if (this.OrderKeys.Length > 0) {
+            labels := [], backspacedData := [], keptData := []
+            for key in this.OrderKeys {
+                labels.Push(key)
+                backspacedData.Push(this.GroupedData[key].backspaced)
+                keptData.Push(this.GroupedData[key].kept)
+            }
+        }
         
         ; Format labels based on type
         formattedLabels := []
         isWeekdayData := (labels.Length = 7 && this.GroupedData.Has("Sunday"))
         
-        if (isWeekdayData) {
+        ; hour and app labels are already final (an app name can contain a
+        ; hyphen, which the month/week formatting below would misread)
+        if (isWeekdayData || this.OrderKeys.Length > 0) {
             ; Don't format weekday labels, just use them as-is
             for label in labels {
                 formattedLabels.Push(label)
@@ -632,9 +810,11 @@ class ACLogStatistics {
         <header>
             <h1>AutoCorrect Log Statistics</h1>
             <p>Backspace Rate Analysis {{ANALYSIS_TYPE}}</p>
+            <p style='font-size: 0.9em; opacity: 0.75; margin-top: 4px;'>Source: {{LOG_NAME}}</p>
         </header>
         
         <div class='content'>
+            {{NOTE_HTML}}
             <div class='chart-container'>
                 <canvas id='backspaceChart'></canvas>
             </div>
@@ -789,6 +969,11 @@ class ACLogStatistics {
         html := StrReplace(html, "{{OVERALL_RATE}}", overallRate)
         html := StrReplace(html, "{{GENERATED_DATE}}", formattedDate)
         html := StrReplace(html, "{{ANALYSIS_TYPE}}", analysisType)
+        noteHtml := (this.ReportNote = "") ? ""
+            : "<p style='margin: 0 0 20px; padding: 10px 14px; background: #f4f1fb; border-left: 4px solid #764ba2; "
+            . "border-radius: 4px; color: #444; font-size: 0.95em;'>" this.ReportNote "</p>"
+        html := StrReplace(html, "{{NOTE_HTML}}", noteHtml)
+        html := StrReplace(html, "{{LOG_NAME}}", this.LogName)
         html := StrReplace(html, "{{LABELS_JSON}}", labelsJson)
         html := StrReplace(html, "{{BACKSPACED_JSON}}", backspacedJson)
         html := StrReplace(html, "{{KEPT_JSON}}", keptJson)
@@ -798,6 +983,11 @@ class ACLogStatistics {
     }
 
     ; ======= Utility Methods =======
+
+    static FileNameOf(path) {
+        SplitPath(path, &name)
+        return name
+    }
 
     static ArrayToJson(arr) {
         ; Convert an AHK array to a JSON array string that JavaScript can understand.

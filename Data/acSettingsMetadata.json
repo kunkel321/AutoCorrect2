@@ -932,6 +932,15 @@
       "1=Enabled"
     ]
   },
+  "BulkFunctionizer.DefuncKeepComments": {
+    "label": "DefuncKeepComments",
+    "help": "Defunctionize mode only. When enabled, each hotstring keeps its inline comment when its f() wrapper is removed. When disabled, comments are dropped, except those containing 'but misspells', which are always kept so the warning isn't lost. Note: without the Web Freq / Fixes comments, AutoCorrect2's 'Potential Fixes Report' can't count your fixes. This is the same as the 'Keep comments' checkbox in the tool's window.",
+    "type": "boolean",
+    "options": [
+      "0=Disabled",
+      "1=Enabled"
+    ]
+  },
   "ControlButtons.OpenLibrary": {
     "label": "Open Hotstring Library",
     "help": "This is the setting for the \"Open Hotstring Library\" button in the Control Pane.  There should be two parts, separated by a comma.\n- First part: 1/0 where one includes the button in the Control Pane.\n- Second part: stay/close where stay means that the Hotstring Helper dialog should stay open after the button is pressed.\n(Note: The specifics of what the button does is hard-coded in AutoCorrect2.ahk.)",
@@ -1413,6 +1422,24 @@
     "label": "Libraries",
     "help": "Comma-separated list of the hotstring libraries to audit: BP = PersonalHotstrings.ahk (boilerplates), AC = AutoCorrectHotstrings.ahk, DI = Includes\\DiacriticHotstrings.ahk. They are always read in include order (BP, AC, DI), because earlier files win ties. Example: BP,AC,DI. Normally set with the checkboxes in the Auditor's startup window.",
     "type": "text"
+  },
+  "HotstringAuditor.SkipAccentOnly": {
+    "label": "Skip Accent-Only Changes",
+    "help": "When enabled, a word is left out of sections 1a/1b when the only thing the hotstring changes is adding accents to plain letters (e.g. piqued -> piquéd, cafe -> café). The section heading shows how many were skipped. This is the same as the 'Skip accent-only changes' checkbox in the Auditor's startup window.",
+    "type": "boolean",
+    "options": [
+      "0=Disabled",
+      "1=Enabled"
+    ]
+  },
+  "HotstringAuditor.SkipAmericanizations": {
+    "label": "Skip Americanizations",
+    "help": "When enabled, a word is left out of section 1b when the hotstring's own comment says that it Americanizes the word (e.g. licence -> license, judgement -> judgment). Hotstrings without such a comment are still reported. The section heading shows how many were skipped. This is the same as the 'Skip Americanizations' checkbox in the Auditor's startup window.",
+    "type": "boolean",
+    "options": [
+      "0=Disabled",
+      "1=Enabled"
+    ]
   },
   "ConflictingStringLocator.LibBP": {
     "label": "Scan PersonalHotstrings (BP)",

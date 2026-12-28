@@ -5,7 +5,7 @@ SetWorkingDir(A_ScriptDir)
 ; ========================================
 ; This is AutoCorrect2, with HotstringHelper2
 ; A comprehensive tool for creating, managing, and analyzing hotstrings
-; Version: 12-05-2026 
+; Version: 12-28-2026 
 ; Author: kunkel321
 ; AI Used: Claude
 ; Inspired by: AutoCorrect.ahk (Jim Biancolo) https://www.biancolo.com/blog/autocorrect/
@@ -545,9 +545,10 @@ SetupTrayMenu() {
     acMenu.Delete
     acMenu.SetColor("Silver")
     
-    acMenu.Add(Config.ScriptName, (*) => Utils.CheckClipboard()) ; Opens hh2 gui.
-    acMenu.SetIcon(Config.ScriptName, "..\Resources\Icons\AhkBluePsicon.ico")
-    acMenu.Default := Config.ScriptName
+    trayLabel := Config.ScriptName (A_IsAdmin ? " (admin)" : "")  ; Same convention as HotkeyHub and ScreenSnip.
+    acMenu.Add(trayLabel, (*) => Utils.CheckClipboard()) ; Opens hh2 gui.
+    acMenu.SetIcon(trayLabel, "..\Resources\Icons\AhkBluePsicon.ico")
+    acMenu.Default := trayLabel
     
     ; Every item below can be hidden in the [TrayMenu] section of acSettings.ini (ItemKey=0).
     ; The top item (opens Hotstring Helper) and "Exit Script" are always shown.

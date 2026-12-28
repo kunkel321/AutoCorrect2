@@ -122,8 +122,8 @@ class Cfg {
     ;   below MinSimilarity   -> dropped at load, never appears
     ;   below HardSimilarity  -> appears, but always wears a skeleton hint
     ;   above                 -> plain, solve it yourself
-    static MinSimilarity  := 0.85
-    static HardSimilarity := 0.95
+    static MinSimilarity  := 0.88
+    static HardSimilarity := 0.98
 
     ; Very short pairs fail the opposite way: "ork" -> "ord" scores as highly
     ; similar, but a single swap in a 3-letter word gives you nothing to

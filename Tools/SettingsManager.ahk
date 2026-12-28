@@ -4,7 +4,8 @@
 
 ; ============================================================================
 ; Settings Manager - Standalone GUI for editing INI configuration files
-; Version: 11-27-2026
+; Version: 12-28-2026
+;   12-28-2026: The metadata JSON's .backup goes to Debug\Backups\ (when there is a Debug folder).
 ;   11-25-2026: Validate Metadata no longer deletes the description of a key that is
 ;   in the JSON but not the INI.  It asks, per key: add it to the INI (new key) or
 ;   remove the description (stale key).  See ResolveUnusedKeys().
@@ -1601,9 +1602,12 @@ MergeKeysIntoJSON(missingKeys, unusedKeys, jsonPath) {
     
     newJson .= "`n}"
     
-    ; Backup original file
-    backupPath := jsonPath ".backup"
+    ; Backup original file, in Debug\Backups\ if the project has a Debug folder, otherwise beside the JSON
+    SplitPath(jsonPath, &jsonName, &jsonDir)
+    backupDir := DirExist(jsonDir "\..\Debug") ? jsonDir "\..\Debug\Backups" : jsonDir
+    backupPath := backupDir "\" jsonName ".backup"
     try {
+        DirCreate(backupDir)
         if FileExist(backupPath) {
             FileDelete(backupPath)
         }

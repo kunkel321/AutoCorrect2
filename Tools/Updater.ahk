@@ -13,7 +13,7 @@
 AutoCorrect2 Updater Tool
 Author: kunkel321
 Tool Used: Claude
-Version: 11-27-2026  (also set UpdaterVersion below)
+Version: 12-28-2026  (also set UpdaterVersion below)
 Intended to use with AutoCorrect2 repo.
 
 HOW IT WORKS
@@ -94,6 +94,8 @@ ProtectedFiles := [
     "Data\PersonalApiKey.ini",
     "Data\hhWindowPos.ini",
     "Data\HotkeyHub_usage.ini",
+    "Data\HotkeyHub_icons.ini",
+    "Data\WordLookupPrompts.ini",
     "Data\PersonalHolidays.txt"
 ]
 
@@ -112,7 +114,7 @@ BaselineRel := "Data\AutoCorrectHotstrings.base.txt"
 TextExtensions := ["ahk", "txt", "ini", "json", "md", "csv", "tsv"]
 ; --------------------------------------------------------------------------
 
-UpdaterVersion := "11-27-2026"    ; Shown in title bars and the debug log
+UpdaterVersion := "12-28-2026"    ; Shown in title bars and the debug log
 AppTitle := "AutoCorrect2 Updater (" UpdaterVersion ")"
 SplitPath(A_ScriptDir, , &InstallDir)
 DebugDir   := InstallDir "\Debug"

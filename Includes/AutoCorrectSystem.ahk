@@ -50,7 +50,9 @@ Global IsRecent := 0  ; Flag to track if a hot string was recently triggered.
 ; notifies it directly now).  Still set/reset in f() in case anything else in
 ; the suite references it.  Safe to remove if nothing does.
 Global lastTrigger := ""  ; Tracks the last used trigger (see recentTriggers for display)
-Global recentTriggers := []                      ; Rolling cache of last 3 triggers (not saved to INI)
+Global recentTriggers := []                      ; Rolling cache of last 5 triggers (not saved to INI)
+Global recentTriggerInfo := []                   ; Parallel to recentTriggers: {time: A_Now, exe: "app.exe"} per entry
+Global RecentTriggersMax := 5                    ; How many recent triggers the Last Triggered report keeps
 ; Backspace-undo suppression: rule text -> A_TickCount of the Backspace that undid it.
 ; While an entry is younger than Config.SuppressSeconds, f() leaves that rule's
 ; trigger alone so the user can type e.g. "UE4SS" past a :*:ue::eu rule.
@@ -96,11 +98,15 @@ f(replace := "", log := 1, paste := 0) {
         return
     }
 
-    ; Maintain rolling cache of last 3 triggers (resets on script restart; not saved to INI)
-    Global recentTriggers
+    ; Maintain rolling cache of recent triggers (resets on script restart; not saved to INI).
+    ; The .exe is captured here regardless of LogActiveExe, since the report always shows it.
+    Global recentTriggers, recentTriggerInfo
     recentTriggers.Push(lastTrigger)
-    if (recentTriggers.Length > 3)
+    recentTriggerInfo.Push({time: A_Now, exe: (activeExe != "" ? activeExe : ActiveExeName())})
+    while (recentTriggers.Length > RecentTriggersMax) {
         recentTriggers.RemoveAt(1)
+        recentTriggerInfo.RemoveAt(1)
+    }
 
     trigger := SubStr(trigger, inStr(trigger, ":",,,2)+1)
     TrigLen := StrLen(trigger) + StrLen(endchar)
@@ -739,7 +745,7 @@ Hotkey(Config.StringReportHk, (*) => StringAndFixReport())              ; Defaul
 StringAndFixReport(caller := "Button") {
     ; Handle different cases based on caller parameter
     if (caller = "lastTrigger") {
-        Global recentTriggers
+        Global recentTriggers, recentTriggerInfo
         if (recentTriggers.Length = 0) {
             thisMessage := "No f-wrapped hotstrings triggered yet this session."
         } else {
@@ -773,10 +779,16 @@ StringAndFixReport(caller := "Button") {
             thisMessage := "Recent Hotstrings:`n"
             Loop recentTriggers.Length {
                 i := A_Index
-                ; Display number counts down from oldest: 3, 2, 1  (1 = most recent)
+                ; Display number counts down from oldest: 5, 4, 3, 2, 1  (1 = most recent)
                 displayNum := recentTriggers.Length - i + 1
                 entry := recentTriggers[i]
                 thisMessage .= "`n" displayNum ".  " TruncateTrigger(entry)
+                ; Second line: when it fired and which app it fired in
+                if (i <= recentTriggerInfo.Length) {
+                    info := recentTriggerInfo[i]
+                    thisMessage .= "`n        " FormatTime(info.time, "M/d/yyyy  h:mm:ss tt")
+                        . "  —  " (info.exe != "" ? info.exe : "(unknown app)")
+                }
             }
         }
         ; Append logging-disabled notice as a footnote, not as a replacement

@@ -32,7 +32,8 @@
 ; Keeping up with new ini keys:  any key in acSettings.ini that DefineSettings() doesn't place
 ; shows up by itself under "More settings", typed and described from acSettingsMetadata.json.
 ; So a new key never goes missing -- it just lands in "More" until it gets a proper home.
-; Keys that a tool saves from its own window (TOOL_OWNED below) are deliberately left out.
+; Keys that a tool saves from its own window (TOOL_OWNED below) get no control, but are listed
+; by name at the bottom of "More settings", so it is clear where they went.
 ;
 ; Layout notes (from mockup 2): every row lives in ONE scrolling child window (P).  A view
 ; (a section, Essentials, the whole list, Changed from default, a search) is only a filter:
@@ -42,7 +43,7 @@
 ; Column budget inside the panel:  controls CX..RX-44,  (i) at RX-42,  reset arrow at RX-20.
 ; ============================================================================
 
-global VERSION := "1.4  (11-27-2026)"    ; bump with every change, so a screenshot shows which build it is
+global VERSION := "1.5  (12-28-2026)"    ; bump with every change, so a screenshot shows which build it is
 global TEST := false, MODE := "paged", SHOWINI := true
 
 ; ── DPI awareness (same as ScreenSnip) ────────────────────────────────────────
@@ -71,12 +72,13 @@ global DefPath  := A_ScriptDir "\..\Data\acSettings.default.ini"
 global MetaPath := A_ScriptDir "\..\Data\acSettingsMetadata.json"
 global SMPath   := A_ScriptDir "\..\Tools\SettingsManager"          ; .exe (portable pair) or .ahk
 ; Keys a tool writes back from its own window (window size, last-used checkboxes...).  Changing
-; them here would only be overwritten, so they are not shown -- the Settings Manager still has them.
+; them here would only be overwritten, so "More settings" only lists their names -- the Settings
+; Manager can edit them.
 global TOOL_OWNED := ["^HotkeyHub\.", "^BulkFunctionizer\.", "^HotstringAuditor\.", "^ConflictingStringLocator\.(?!EditorCmd$)"]
 global THEME := LoadTheme()
 global META := LoadMeta()
 global DPI := A_ScreenDPI / 96
-global ROWS := [], ALL := [], BYKEY := Map(), SECS := [], SECMAP := Map(), SLIDERS := Map(), MOREKEYS := []
+global ROWS := [], ALL := [], BYKEY := Map(), SECS := [], SECMAP := Map(), SLIDERS := Map(), MOREKEYS := [], TOOLKEYS := []
 global CURSEC := "", CURGRP := 0, CURGRPTITLE := ""
 global G, P, NavLB, SearchEd, TitleTxt, DescTxt, StatusTxt, LogPrev := 0, AcPrev := 0
 global VIEW := "", QUERY := "", SHOWN := 0, SCROLLY := 0, VIRTH := 0
@@ -171,11 +173,12 @@ DefineSettings() {
     Add("hidden", "HotstringHelper.MakeBpFuncByDefault", "", "", 1)
     Add("toggle", "HotstringHelper.BpLogByDefault", "Log  -- write each use to the AutoCorrect log", "f()'s second parameter.  Usually off: boilerplates are used on purpose, so there's nothing to tune.", 0, {dep: "HotstringHelper.MakeBpFuncByDefault"})
     Add("toggle", "HotstringHelper.BpPasteByDefault", "Paste  -- send the replacement by clipboard paste", "f()'s third parameter.  Faster and more reliable for long or multi-line text.", 0, {dep: "HotstringHelper.MakeBpFuncByDefault"})
+    ; The sample sits mid-group on purpose: it stays in view while you change the settings above and below it.
+    Add("bppreview", "_bpPreview", "Try it: type a sample", "", "Thank you for your business, we appreciate it")
     Add("text", "HotstringHelper.BoilerplatePrefix", "Start the suggested trigger with", "A prefix keeps boilerplates from firing by accident.", ";", {w: 60})
     Add("text", "HotstringHelper.BoilerplateSuffix", "End it with", "", "", {w: 60})
     Add("number", "HotstringHelper.FirstLettersToInclude", "Suggested trigger: at most this many letters", "The first letter of each word, up to this many.  0 = no suggestion.", 5, {min: 0, max: 20, unit: "letters"})
     Add("number", "HotstringHelper.MinWordLength", "Skip words this short or shorter", "With 2: 'we', 'it' and 'a' are skipped.", 2, {min: 0, max: 10, unit: "letters"})
-    Add("bppreview", "_bpPreview", "Try it: type a sample", "", "Thank you for your business, we appreciate it")
     DefGrp("When the Hotstring Helper window opens")
     Add("number", "HotstringHelper.MaxClipLength", "Fill the form from the clipboard if it is shorter than", "Longer clipboard text is ignored.  0 = no limit.", 2000, {min: 0, max: 10000, unit: "characters"})
     Add("toggle", "HotstringHelper.EmptyFormDefaults", "Start an empty form with the AutoCorrect defaults", "Options, Function, Log and Paste as set above.  Off = every box starts blank.", 1)
@@ -238,7 +241,7 @@ DefineSettings() {
     Add("toggle", "HotstringHelper.EnableMoveResizeTools", "Move or resize any window", "Ctrl+Alt+left-drag moves a window from anywhere; Ctrl+Alt+right-drag resizes it.", 1)
 
     ; ---------------------------------------------------------------- Tools
-    DefSec("tools", "Tools", "Settings of the separate tools in the suite.  (Tools that remember their own options -- Hotkey Hub, Bulk Functionizer, Hotstring Auditor -- save them from their own windows.)")
+    DefSec("tools", "Tools", "Settings of the separate tools in the suite.  (Tools that remember their own options -- Hotkey Hub, Bulk Functionizer, Hotstring Auditor -- save them from their own windows; More settings lists those.)")
     DefGrp("Manual Correction Logger", "Watches for words you fix by hand (not the ones AutoCorrect fixes), so you can turn them into new hotstrings.  It is a separate program, Core\MCLogger.exe, and does NOT start when AutoCorrect2 starts: run it yourself, or put a shortcut to it in your Windows Startup folder.")
     Add("toggle", "MCLogger.ShowEachHotString", "Show a tooltip when it catches a manual correction", "", 1)
     Add("number", "MCLogger.SaveIntervalMinutes", "Save to disk every", "", 10, {min: 1, max: 120, unit: "minutes"})
@@ -303,22 +306,35 @@ DefineSettings() {
 
 ; Any key in the user's acSettings.ini that DefineSettings() didn't place, and that no tool
 ; owns, gets a plain row in "More settings", typed and labelled from the metadata json.
+; Below those, one row per tool names the keys that tool looks after itself (no controls).
 AddLeftovers() {
+    static TOOLNAMES := Map("HotkeyHub", "Hotkey Hub", "BulkFunctionizer", "Bulk Functionizer"
+        , "HotstringAuditor", "Hotstring Auditor", "ConflictingStringLocator", "Conflicting String Locator")
     if !FileExist(IniPath)
         return
+    toolCount := 0
     for sec in StrSplit(IniRead(IniPath), "`n") {
-        sec := Trim(sec)
+        sec := Trim(sec), tool := ""
         for line in StrSplit(IniRead(IniPath, sec), "`n") {
             if !(p := InStr(line, "="))
                 continue
             key := sec "." Trim(SubStr(line, 1, p - 1))
-            if !BYKEY.Has(key) && !IsToolOwned(key)
+            if BYKEY.Has(key)
+                continue
+            if !IsToolOwned(key) {
                 MOREKEYS.Push(key)
+                continue
+            }
+            if !IsObject(tool)
+                TOOLKEYS.Push(tool := {sec: sec, keys: []})
+            tool.keys.Push(StrSplit(key, ".")[2]), toolCount += 1
         }
     }
-    if !MOREKEYS.Length
+    if !MOREKEYS.Length && !TOOLKEYS.Length
         return
-    DefSec("more", "More settings", "Settings this dashboard has no page for yet -- usually ones added in a recent update.  They are listed here automatically, with the Settings Manager's descriptions.")
+    DefSec("more", "More settings", MOREKEYS.Length
+        ? "Settings this dashboard has no page for yet -- usually ones added in a recent update.  They are listed here automatically, with the Settings Manager's descriptions."
+        : "Nothing new right now: every setting you can change in this window has a page of its own.  If an update adds one that doesn't, it will be listed here.")
     for key in MOREKEYS {
         mt := META.Has(key) ? META[key] : {label: StrSplit(key, ".")[2], help: "", type: "text", min: "", max: "", restart: ""}
         desc := FirstSentence(mt.help)
@@ -330,6 +346,20 @@ AddLeftovers() {
         case "file":    Add("file", key, mt.label, desc, "")
         default:        Add("text", key, mt.label, desc, "", {w: 230})
         }
+    }
+    if !TOOLKEYS.Length
+        return
+    DefGrp("Saved by the tools themselves", toolCount " more settings in acSettings.ini belong to tools that save them from their own windows, so they have no controls here (the tool would overwrite the change).  Set them in the tool, or click Settings Manager at the bottom left to see or edit them.")
+    for tool in TOOLKEYS {
+        names := "", labels := ""
+        for k in tool.keys {
+            names .= (A_Index > 1 ? ", " : "") k
+            if META.Has(tool.sec "." k)
+                labels .= " " META[tool.sec "." k].label
+        }
+        r := PushRow({kind: "tool", label: TOOLNAMES.Has(tool.sec) ? TOOLNAMES[tool.sec] : tool.sec
+            , desc: "[" tool.sec "]  " names})
+        r.hay .= " " r.label " " r.desc labels              ; so a search for one of these keys finds its tool
     }
 }
 IsToolOwned(key) {
@@ -620,6 +650,12 @@ BuildRow(r, y) {
     case "note":
         FDesc()
         b := TextBottom(Ctl(r, "", "Text", Format("x{} y{} w{}", X0, y + 14, RX - X0), r.label))
+        FLabel()
+        return b + 12
+    case "tool":                                     ; a tool's own keys, by name only
+        b := TextBottom(Ctl(r, "", "Text", Format("x{} y{} w{}", X0, y + 3, RX - X0), r.label))
+        FDesc()
+        b := TextBottom(Ctl(r, "", "Text", Format("x{} y{} w{}", X0, b + 1, RX - X0), r.desc))
         FLabel()
         return b + 12
     case "extra":
@@ -980,6 +1016,8 @@ RowMatches(r) {
     case "ess": return r.kind = "set" && r.s.ess
     case "search": return !!InStr(r.hay, QUERY)
     case "changed":
+        if r.kind = "tool"
+            return false
         if r.kind = "table" {
             for m in r.members
                 if IsMod(m)
@@ -996,7 +1034,7 @@ Reflow() {
     multi := !SECMAP.Has(VIEW)                       ; more than one section can show
     grpAny := Map(), secAny := Map(), SHOWN := 0
     for r in ROWS {
-        r.show := (r.kind = "set" || r.kind = "table") && RowMatches(r)
+        r.show := (r.kind = "set" || r.kind = "table" || r.kind = "tool") && RowMatches(r)
         if r.show
             grpAny[r.sec "|" r.grp] := 1, secAny[r.sec] := 1, SHOWN += 1
     }
@@ -1586,6 +1624,7 @@ RunSelfTest() {
     ShowView("search", "beep"), out .= "search 'beep': " SHOWN "`n"
     ShowView("search", "MakeAcFuncByDefault"), out .= "search 'MakeAcFuncByDefault': " SHOWN "`n"
     ShowView("search", "Typo"), out .= "search 'Typo' (a Control Panel button): " SHOWN "`n"
+    ShowView("search", "SkipAccentOnly"), out .= "search 'SkipAccentOnly' (a tool's own key): " SHOWN "`n"
     ShowView("changed"), out .= "changed view: " SHOWN "`n"
     MODE := "list", NavLB.Choose(5), GoNav()
     out .= Format("list mode, jump to section 4: view {}  scroll {}  (section at {})`n", VIEW, SCROLLY, Round(SECS[4].row.y * DPI))
@@ -1617,7 +1656,7 @@ CoverageReport() {
             if !META.Has(s.key)
                 nojson .= "   " s.key "`n"
         }
-    out .= Format("ini keys {}  |  placed by the dashboard {} (incl. {} in More settings)  |  owned by a tool, not shown {}`n", iniKeys.Count, placed, MOREKEYS.Length, owned)
+    out .= Format("ini keys {}  |  placed by the dashboard {} (incl. {} in More settings)  |  owned by a tool, listed by name only {}`n", iniKeys.Count, placed, MOREKEYS.Length, owned)
     for k in MOREKEYS
         out .= "MORE     " k "`n"
     if stale != ""

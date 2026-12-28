@@ -156,7 +156,7 @@ Date Y-M-D	item			context
 2025-09-22 << :*:lower that::lower than	---> [ < [is[ - [abilities[ - [are[ - [lower[ - [thatn[ < [] - ]that] - ]really] - ]are.] - ] - ]
 2025-09-22 << :*?:sedon::secon	---> group[ - [that[ - [the[ - [scores[ - [are[ - [basedon[ < [d] - ]on] - ]is] - ]imarily] - ]
 2025-09-22 << :*:was send::was sent	---> a[ - [month[ - [after[ - [it[ - [was[ - [send[ < [t] - ]
-2025-09-23 << :*:recommed::recommend	---> [ < [the[ - [CKSD[ - [attorney[ - [has[ - [recommedn[ < [ded] - ]that] - ]we] - ]fomally] - ]
+2025-09-23 << :*:recommed::recommend	---> [ < [the[ - [attorney[ - [has[ - [recommedn[ < [ded] - ]that] - ]we] - ]fomally] - ]
 2025-09-23 << :*?C:kjh::kh		---> [Enter[oe[ < [Enter[ < [Enter[kkjkjh[ < [
 2025-09-24 << ::embarras::embarrass	---> not[ - [to[ - [ema[ < [bara[ < [ras[ - [h[ < [ass] - ]her] - ]in] - ]ont] - ]of] - ]
 2025-09-25 << :C:ths::the		---> very[ - [close[ - [to[ - [being[ - [ths[ - [ < [] - ]same] - ]thing.] - ] - ](You] - ]
