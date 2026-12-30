@@ -13,11 +13,10 @@ _Stephen Kunkel (kunkel321)_
 The production quality is not great. :- / 
 
 - intro-initial setup (~25 min) 12-27-2026 https://youtu.be/qrssOox-3pU
+- SettingsDashboard and common settings (~23 min) 12-29-2026 https://youtu.be/G-J8HjSx1KM
 
 Older videos:  As I remake them, the newer versions will be above this line-----
 There have been many changes in AC2 and the related tools in 2026, so some of the info in the older screencasts is outdated.
-
--common settings 1-4-2026 https://www.youtube.com/watch?v=kgi_5iyoDkI
 
 -HotstringHelper demo -- Boilerplates 2-16-2026 https://www.youtube.com/watch?v=lN3VxNKxgVk
 
