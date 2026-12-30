@@ -5,7 +5,7 @@ SetWorkingDir(A_ScriptDir)
 ; ========================================
 ; This is AutoCorrect2, with HotstringHelper2
 ; A comprehensive tool for creating, managing, and analyzing hotstrings
-; Version: 12-28-2026 
+; Version: 12-30-2026 
 ; Author: kunkel321
 ; AI Used: Claude
 ; Inspired by: AutoCorrect.ahk (Jim Biancolo) https://www.biancolo.com/blog/autocorrect/
@@ -19,6 +19,7 @@ SetWorkingDir(A_ScriptDir)
 ; The "*i" prevents an error if the file doesn't exist.
 #Include "*i ..\Includes\DateTool.ahk"              ;  Calendar tool with holidays -- Optional
 #Include "*i ..\Includes\PrinterTool.ahk"           ;  Shows list of installed printers -- Optional 
+#Include "*i ..\Includes\AudioTool.ahk"             ;  View/set default audio devices, volume, mute -- Optional
 #Include "*i ..\Includes\ChatGptWordLookup.ahk"     ;  ChatGPT-based word definitions -- Optional
 #Include "*i ..\Includes\NonWordList.ahk"           ;  Flag non-words for removal from the Exam Pane word list -- Optional
 
@@ -565,6 +566,7 @@ SetupTrayMenu() {
     AddItem("GitHub", "Go to GitHub Repository", (*) => Run("https://github.com/kunkel321/AutoCorrect2"), "github-Blue.ico")
     ; Handy, but not autocorrect-related.
     AddItem("PrinterTool", "Run Printer Tool", (*) => RunPrinterTool(), "printer-Blue.ico")
+    AddItem("AudioTool", "Run Audio Tool", (*) => RunAudioTool(), "audio-Blue.ico")
     AddItem("Calendar", "Show Calendar", (*) => RunDateTool(), "calendar-Blue.ico")
     AddItem("SystemUpTime", "System Up Time", (*) => UpTime(), "clock-Blue.ico")
     AddItem("ListLinesDebug", "List Lines Debug", (*) => ListLines(), "ListLines-Blue.ico")
@@ -665,11 +667,21 @@ OpenHotstringLibrary(*) {
         acMsgBox.show 'cannot run ' Config.EditorPath ' or cannot run ' Config.HotstringLibrary
 }
 
-; PrinterTool and DateTool are #Included, so we could call the functions directly, but we would 
-; get an error if the script ever wasn't included.  Sending the hotkey prevents this.
+; These tools are optional #Includes, so their functions might not exist.  IsSet() prevents an error
+; if they don't.  Calling them directly means the menu items work whatever their hotkeys are, even blank.
 RunPrinterTool(*) {
-    Send "!+p"
+    if IsSet(PrinterTool)
+        PrinterTool()
+    else
+        acMsgBox.show("Includes\PrinterTool.ahk isn't loaded.",, "icon!")
 }
+RunAudioTool(*) {
+    if IsSet(AudioTool)
+        AudioTool()
+    else
+        acMsgBox.show("Includes\AudioTool.ahk isn't loaded.",, "icon!")
+}
+; DateTool sets its hotkey in its own code (monthCalHotkey), so this one sends the hotkey.
 RunDateTool(*) {
     Send "!+d"
 }

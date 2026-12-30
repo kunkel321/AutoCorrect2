@@ -43,7 +43,7 @@
 ; Column budget inside the panel:  controls CX..RX-44,  (i) at RX-42,  reset arrow at RX-20.
 ; ============================================================================
 
-global VERSION := "1.5  (12-28-2026)"    ; bump with every change, so a screenshot shows which build it is
+global VERSION := "1.6  (12-30-2026)"    ; bump with every change, so a screenshot shows which build it is
 global TEST := false, MODE := "paged", SHOWINI := true
 
 ; ── DPI awareness (same as ScreenSnip) ────────────────────────────────────────
@@ -209,6 +209,8 @@ DefineSettings() {
     Add("hotkey", "Hotkeys.MCLoggerSneakPeekHotkey", "Peek at what MCLogger has collected", "", "#+q")
     Add("hotkey", "Hotkeys.NonWordFlagHk", "Flag the selected word as not a real word", "For cleaning the Exam Pane word list (Non-Word List).  Blank = no shortcut.", "")
     Add("hotkey", "Hotkeys.NonWordManagerHk", "Open the Non-Word List", "Also on a Control Panel button.  Blank = no shortcut.", "")
+    Add("hotkey", "Hotkeys.PrinterToolHk", "Open the Printer Tool", "Check or change the default printer.  Blank = no shortcut.", "+!p")
+    Add("hotkey", "Hotkeys.AudioToolHk", "Open the Audio Tool", "Check or change the default speakers and microphone.  Blank = no shortcut.", "+!a")
 
     ; ---------------------------------------------------------------- Buttons and menus
     DefSec("menus", "Buttons and menus", "What appears in the Control Panel beside Hotstring Helper, and in the tray menu.")
@@ -231,7 +233,7 @@ DefineSettings() {
     for item in [["EditThisScript", "Edit This Script"], ["HotstringLibrary", "Hotstring Library"], ["AutoCorrectLog", "Open AutoCorrect Log"]
                , ["ResetHHWindowPosition", "Reset HH Window Position"], ["SettingsManager", "Open Settings Manager"], ["SettingsDashboard", "Open Settings Dashboard"]
                , ["CheckForUpdates", "Check for Updates"], ["RestartScript", "Restart Script"], ["OpenFolder", "Open AutoCorrect2 Folder"]
-               , ["GitHub", "Go to GitHub Repository"], ["PrinterTool", "Run Printer Tool"], ["Calendar", "Show Calendar"]
+               , ["GitHub", "Go to GitHub Repository"], ["PrinterTool", "Run Printer Tool"], ["AudioTool", "Run Audio Tool"], ["Calendar", "Show Calendar"]
                , ["SystemUpTime", "System Up Time"], ["ListLinesDebug", "List Lines Debug"], ["EnableAutoCorrections", "Enable AutoCorrections  (the on/off switch)"]
                , ["StartWithWindows", "Start with Windows"]]
         Add("toggle", "TrayMenu." item[1], item[2], "", 1, {restart: "AutoCorrect2.exe"})

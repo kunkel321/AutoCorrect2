@@ -6,7 +6,7 @@
 Title:      Hotkey Hub  --  hotkey cheatsheet, launcher, and conflict finder
 Author:     Stephen Kunkel321
 Tool Used:  Claude AI
-Version:    11-27-2026
+Version:    12-30-2026
 Repository: https://github.com/kunkel321/AutoCorrect2
 
 A merge of HotKeyTool.ahk (icons, .lnk app launching, systray/startup) and
@@ -45,7 +45,7 @@ HotkeyHubHelpText := "
 (
 Hotkey Hub -- hotkey cheatsheet, launcher, and conflict finder
 Part of the AutoCorrect2 suite.
-Author: kunkel321  |  AI Tool: Claude (Anthropic)  |  Version: 11-27-2026
+Author: kunkel321  |  AI Tool: Claude (Anthropic)  |  Version: 12-30-2026
 Repository: https://github.com/kunkel321/AutoCorrect2
 
 OVERVIEW
@@ -899,8 +899,10 @@ GetIniHotkeys() {
     catch as err
         return out
 
-    ; Keys whose metadata has no "restart" field to derive a source from.
-    sourceOverrides := Map("ACLogAnalyzerHk", "AutoCorrect2.ahk")
+    ; Keys whose metadata has no "restart" field to derive a source from, or whose code
+    ; is in an #Included file (so it shows that file's name and icon).
+    sourceOverrides := Map("ACLogAnalyzerHk", "AutoCorrect2.ahk"
+        , "PrinterToolHk", "PrinterTool.ahk", "AudioToolHk", "AudioTool.ahk")
 
     for pair in StrSplit(section, "`n") {
         pair := Trim(pair)

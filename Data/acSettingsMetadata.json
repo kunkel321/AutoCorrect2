@@ -168,6 +168,20 @@
     "type": "hotkey",
     "restart": "..\\Core\\AutoCorrect2.exe"
   },
+  "Hotkeys.PrinterToolHk": {
+    "label": "Printer Tool Hotkey",
+    "help": "Opens the Printer Tool (Includes\\PrinterTool.ahk), for checking or changing your default printer.  Not autocorrect-related.  Blank = no hotkey; the tool can still be opened from the system tray menu.  If the key is missing, Shift+Alt+P is used.",
+    "type": "hotkey",
+    "default": "+!p",
+    "restart": "..\\Core\\AutoCorrect2.exe"
+  },
+  "Hotkeys.AudioToolHk": {
+    "label": "Audio Tool Hotkey",
+    "help": "Opens the Audio Tool (Includes\\AudioTool.ahk), for checking or changing your default playback and recording devices, and their volume.  Not autocorrect-related.  Blank = no hotkey; the tool can still be opened from the system tray menu.  If the key is missing, Shift+Alt+A is used.\n\nNote: Shift+Alt+A is also VS Code's default shortcut for Toggle Block Comment.  If you use that, pick a different hotkey here.",
+    "type": "hotkey",
+    "default": "+!a",
+    "restart": "..\\Core\\AutoCorrect2.exe"
+  },
   "Shared.DefaultEditor": {
     "label": "Default Editor",
     "help": "Executable name of your preferred text editor.  The .ahk scripts will use VScode if it is in the default install location.  If not, then this 'backup default' will be used.",
@@ -1232,7 +1246,17 @@
   },
   "TrayMenu.PrinterTool": {
     "label": "Tray: Run Printer Tool",
-    "help": "Opens the Printer Tool, for checking or changing your default printer.  Not autocorrect-related; it sends the tool's hotkey (Alt+Shift+P).\n\n1 = show the item, 0 = hide it.  A missing key means shown.  The top item (opens Hotstring Helper) and \"Exit Script\" are always shown.",
+    "help": "Opens the Printer Tool, for checking or changing your default printer.  Not autocorrect-related.  Same as the PrinterToolHk hotkey.\n\n1 = show the item, 0 = hide it.  A missing key means shown.  The top item (opens Hotstring Helper) and \"Exit Script\" are always shown.",
+    "type": "boolean",
+    "options": [
+      "0=Hide in tray menu",
+      "1=Show in tray menu"
+    ],
+    "restart": "..\\Core\\AutoCorrect2.exe"
+  },
+  "TrayMenu.AudioTool": {
+    "label": "Tray: Run Audio Tool",
+    "help": "Opens the Audio Tool, for checking or changing your default playback and recording devices, and their volume.  Not autocorrect-related.  Same as the AudioToolHk hotkey.\n\n1 = show the item, 0 = hide it.  A missing key means shown.  The top item (opens Hotstring Helper) and \"Exit Script\" are always shown.",
     "type": "boolean",
     "options": [
       "0=Hide in tray menu",

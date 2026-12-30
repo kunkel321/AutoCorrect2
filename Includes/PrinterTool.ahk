@@ -1,10 +1,12 @@
 ﻿#SingleInstance
 #Requires AutoHotkey v2+
 ;===============================================================================
-;   Get/Set my default printer.  Updated: 9-28-2025
+;   Get/Set my default printer.  Updated: 12-30-2026
 ; A tool to allow user to check and/or change default printer.
 ; https://www.autohotkey.com/boards/viewtopic.php?f=6&t=118596&p=526363#p526363
 ; By Kunkel321 with help from Garry, Boiler, RussF
+; Hotkey: PrinterToolHk in the [Hotkeys] section of ..\Data\acSettings.ini.
+;   Blank = no hotkey.  If the key (or the ini file) is missing, it's Shift+Alt+P.
 ;===============================================================================
 
 if FileExist("..\Data\colorThemeSettings.ini") {
@@ -18,7 +20,17 @@ else { ; Ini file not there, so use these color instead.
 	fontColor := "0x1F1F1F", formColor := "0xE5E4E2" ; , listColor := "0xFFFFFF"
 }
 
-+!p:: ; Shift+Alt+P for Printer Tool
+PrinterTool_SetHotkey()
+PrinterTool_SetHotkey()
+{	hk := "+!p" ; Shift+Alt+P, unless the ini says otherwise.
+	try hk := Trim(IniRead("..\Data\acSettings.ini", "Hotkeys", "PrinterToolHk", hk))
+	if (hk = "") ; Blank in the ini = no hotkey.
+		return
+	try Hotkey(hk, PrinterTool)
+	catch as e ; A typo in the ini shouldn't stop AutoCorrect2 from loading.
+		TrayTip("PrinterToolHk=" hk "`n" e.Message, "Printer Tool: hotkey not set", "Icon!")
+}
+
 PrinterTool(*)
 {	; TraySetIcon("shell32.dll","107") ; Icon of a printer with a green checkmark.
 	Global formColor, fontColor, df := ""
