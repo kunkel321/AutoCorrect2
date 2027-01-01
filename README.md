@@ -12,13 +12,12 @@ _Stephen Kunkel (kunkel321)_
 # Youtube Screencasts
 The production quality is not great. :- / 
 
-- intro-initial setup (~25 min) 12-27-2026 https://youtu.be/qrssOox-3pU
+- Intro-initial setup (~25 min) 12-27-2026 https://youtu.be/qrssOox-3pU
 - SettingsDashboard and common settings (~23 min) 12-29-2026 https://youtu.be/G-J8HjSx1KM
+- Making boilerplate hotstring (~29 min) 1-1-2027 https://youtu.be/Jbyv4gprw_A
 
 Older videos:  As I remake them, the newer versions will be above this line-----
 There have been many changes in AC2 and the related tools in 2026, so some of the info in the older screencasts is outdated.
-
--HotstringHelper demo -- Boilerplates 2-16-2026 https://www.youtube.com/watch?v=lN3VxNKxgVk
 
 -HotstringHelper demo -- AutoCorrects 2-22-2026 (42 min.) https://www.youtube.com/watch?v=rrlKCJvl-A4
 
